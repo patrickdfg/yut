@@ -170,6 +170,16 @@
       opacity: 0.28;
     }
 
+    .special-drag-handle.is-locked {
+      cursor: default;
+    }
+
+    .special-drag-handle.is-locked:hover {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+    }
+
     #board-svg g.special-space-group.is-dragging {
       opacity: 0.25;
     }
@@ -462,7 +472,7 @@
           <div id="special-legend-list" class="grid grid-cols-2 gap-2 text-xs">
             <!-- Dynamically rendered legend -->
           </div>
-          <p class="text-[10px] xl:text-[11px] text-amber-100/70 mt-2 leading-snug">
+          <p id="special-legend-hint" class="text-[10px] xl:text-[11px] text-amber-100/70 mt-2 leading-snug">
             💡 말판 위의 특수 칸 <b class="text-amber-200">배지나 아이콘을 드래그</b>해 다른 칸으로 옮길 수 있어요. 다른 특수 칸 위에 놓으면 서로 자리가 바뀝니다.
           </p>
         </div>
@@ -486,7 +496,7 @@
 
             <!-- Floating Selected Piece Action Bar (Appears only when a piece is selected) -->
             <div id="floating-action-bar"
-              class="hidden floating-bar-anim absolute bottom-3 xl:bottom-4 left-1/2 -translate-x-1/2 z-30 lacquer-card rounded-2xl px-3.5 py-2.5 xl:px-5 xl:py-3 border-amber-300/70 shadow-2xl flex flex-wrap items-center justify-center gap-2 xl:gap-3 max-w-[95%]">
+              class="hidden floating-bar-anim absolute bottom-0 left-1/2 -translate-x-1/2 z-30 lacquer-card rounded-2xl px-3.5 py-2.5 xl:px-5 xl:py-3 border-amber-300/70 shadow-2xl flex flex-nowrap items-center justify-center gap-2 xl:gap-3 w-max max-w-[95%]">
               <div class="flex items-center gap-2 pr-2 border-r border-white/15">
                 <div id="float-orb" class="w-8 h-8 xl:w-9 xl:h-9 rounded-full border-2 border-amber-200 flex items-center justify-center font-trad text-lg xl:text-xl text-white shadow">
                   청
@@ -585,15 +595,15 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <label class="block text-sm xl:text-base font-bold text-amber-200">✨ 특수 칸 위치 선택</label>
-              <p class="text-xs text-slate-300 mt-0.5">경천섬·황금천국·음부·월명동이 놓일 말판 칸을 자유롭게 고르세요. 말판 위의 특수 칸 배지를 마우스로 끌어서 옮길 수도 있습니다.</p>
+              <p id="setup-special-hint" class="text-xs text-slate-300 mt-0.5">경천섬·황금천국·음부·월명동이 놓일 말판 칸을 자유롭게 고르세요. 말판 위의 특수 칸 배지를 마우스로 끌어서 옮길 수도 있습니다.</p>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="resetTempSpecialSpaces()"
-                class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 border border-amber-400/30 text-xs font-bold transition flex items-center gap-1">
+              <button type="button" id="btn-reset-special-spaces" onclick="resetTempSpecialSpaces()"
+                class="special-edit-lockable px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-slate-800/90 text-amber-100 border border-amber-400/30 text-xs font-bold transition flex items-center gap-1">
                 <span>↩️</span><span>기본 위치</span>
               </button>
-              <button type="button" onclick="randomizeTempSpecialSpaces()"
-                class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 text-xs font-bold transition flex items-center gap-1">
+              <button type="button" id="btn-random-special-spaces" onclick="randomizeTempSpecialSpaces()"
+                class="special-edit-lockable px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs font-bold transition flex items-center gap-1">
                 <span>🎲</span><span>랜덤 배치</span>
               </button>
             </div>
@@ -683,40 +693,40 @@
     const BOARD_H = 960;
 
     const BOARD_NODES = [
-      // Outer Ring (0 = 출발/도착 bottom-left, going clockwise: up left side -> top -> right side -> bottom)
-      // (기존 우하단 출발·반시계 판을 좌우 대칭(x' = BOARD_W - x)해 좌하단 출발·시계 방향으로 변경)
+      // Outer Ring (0 = 출발/도착 bottom-left, going counter-clockwise: right along bottom -> up right side -> left along top -> down left side)
+      // (원본 우하단 출발·반시계 판을 시계 방향 90° 회전(u' = 1 - v, v' = u)해 좌하단 출발·오른쪽(반시계) 진행으로 변경)
       { id: 0,  x: 140,  y: 840, type: 'start',  label: '출발·도착', desc: '0번 (좌하 출발·도착)' },
-      { id: 1,  x: 140,  y: 696, type: 'normal', label: '도',       desc: '1번 (좌측·도)' },
-      { id: 2,  x: 140,  y: 552, type: 'normal', label: '개',       desc: '2번 (좌측·개)' },
-      { id: 3,  x: 140,  y: 408, type: 'normal', label: '걸',       desc: '3번 (좌측·걸)' },
-      { id: 4,  x: 140,  y: 264, type: 'normal', label: '윷',       desc: '4번 (좌측·윷)' },
-      { id: 5,  x: 140,  y: 120, type: 'corner', label: '모',       desc: '5번 (좌상 모서리)' },
+      { id: 1,  x: 356,  y: 840, type: 'normal', label: '도',       desc: '1번 (하단·도)' },
+      { id: 2,  x: 572,  y: 840, type: 'normal', label: '개',       desc: '2번 (하단·개)' },
+      { id: 3,  x: 788,  y: 840, type: 'normal', label: '걸',       desc: '3번 (하단·걸)' },
+      { id: 4,  x: 1004, y: 840, type: 'normal', label: '윷',       desc: '4번 (하단·윷)' },
+      { id: 5,  x: 1220, y: 840, type: 'corner', label: '모',       desc: '5번 (우하 모서리)' },
 
-      { id: 6,  x: 356,  y: 120, type: 'normal', label: '',         desc: '6번 (상단 1)' },
-      { id: 7,  x: 572,  y: 120, type: 'normal', label: '',         desc: '7번 (상단 2)' },
-      { id: 8,  x: 788,  y: 120, type: 'normal', label: '',         desc: '8번 (상단 3)' },
-      { id: 9,  x: 1004, y: 120, type: 'normal', label: '',         desc: '9번 (상단 4)' },
+      { id: 6,  x: 1220, y: 696, type: 'normal', label: '',         desc: '6번 (우측 1)' },
+      { id: 7,  x: 1220, y: 552, type: 'normal', label: '',         desc: '7번 (우측 2)' },
+      { id: 8,  x: 1220, y: 408, type: 'normal', label: '',         desc: '8번 (우측 3)' },
+      { id: 9,  x: 1220, y: 264, type: 'normal', label: '',         desc: '9번 (우측 4)' },
       { id: 10, x: 1220, y: 120, type: 'corner', label: '모',       desc: '10번 (우상 모서리)' },
 
-      { id: 11, x: 1220, y: 264, type: 'normal', label: '',         desc: '11번 (우측 1)' },
-      { id: 12, x: 1220, y: 408, type: 'normal', label: '',         desc: '12번 (우측 2)' },
-      { id: 13, x: 1220, y: 552, type: 'normal', label: '',         desc: '13번 (우측 3)' },
-      { id: 14, x: 1220, y: 696, type: 'normal', label: '',         desc: '14번 (우측 4)' },
-      { id: 15, x: 1220, y: 840, type: 'corner', label: '모',       desc: '15번 (우하 모서리)' },
+      { id: 11, x: 1004, y: 120, type: 'normal', label: '',         desc: '11번 (상단 1)' },
+      { id: 12, x: 788,  y: 120, type: 'normal', label: '',         desc: '12번 (상단 2)' },
+      { id: 13, x: 572,  y: 120, type: 'normal', label: '',         desc: '13번 (상단 3)' },
+      { id: 14, x: 356,  y: 120, type: 'normal', label: '',         desc: '14번 (상단 4)' },
+      { id: 15, x: 140,  y: 120, type: 'corner', label: '모',       desc: '15번 (좌상 모서리)' },
 
-      { id: 16, x: 1004, y: 840, type: 'normal', label: '',         desc: '16번 (하단 1)' },
-      { id: 17, x: 788,  y: 840, type: 'normal', label: '',         desc: '17번 (하단 2)' },
-      { id: 18, x: 572,  y: 840, type: 'normal', label: '',         desc: '18번 (하단 3)' },
-      { id: 19, x: 356,  y: 840, type: 'normal', label: '',         desc: '19번 (하단 4)' },
+      { id: 16, x: 140,  y: 264, type: 'normal', label: '',         desc: '16번 (좌측 1)' },
+      { id: 17, x: 140,  y: 408, type: 'normal', label: '',         desc: '17번 (좌측 2)' },
+      { id: 18, x: 140,  y: 552, type: 'normal', label: '',         desc: '18번 (좌측 3)' },
+      { id: 19, x: 140,  y: 696, type: 'normal', label: '',         desc: '19번 (좌측 4)' },
 
       // Center (방)
       { id: 20, x: 680,  y: 480, type: 'center', label: '방',       desc: '20번 (중앙 방)' },
 
-      // Diagonal: Top-Left (5) -> Center (20) -> Bottom-Right (15)
-      { id: 21, x: 320,  y: 240, type: 'diag',   label: '',         desc: '21번 (좌상 대각선 1)' },
-      { id: 22, x: 500,  y: 360, type: 'diag',   label: '',         desc: '22번 (좌상 대각선 2)' },
-      { id: 23, x: 860,  y: 600, type: 'diag',   label: '',         desc: '23번 (우하 대각선 1)' },
-      { id: 24, x: 1040, y: 720, type: 'diag',   label: '',         desc: '24번 (우하 대각선 2)' },
+      // Diagonal: Bottom-Right (5) -> Center (20) -> Top-Left (15)
+      { id: 21, x: 1040, y: 720, type: 'diag',   label: '',         desc: '21번 (우하 대각선 1)' },
+      { id: 22, x: 860,  y: 600, type: 'diag',   label: '',         desc: '22번 (우하 대각선 2)' },
+      { id: 23, x: 500,  y: 360, type: 'diag',   label: '',         desc: '23번 (좌상 대각선 1)' },
+      { id: 24, x: 320,  y: 240, type: 'diag',   label: '',         desc: '24번 (좌상 대각선 2)' },
 
       // Diagonal: Top-Right (10) -> Center (20) -> Bottom-Left (0)
       { id: 25, x: 1040, y: 240, type: 'diag',   label: '',         desc: '25번 (우상 대각선 1)' },
@@ -1049,6 +1059,38 @@
       return base;
     }
 
+    /* ---------------------------------------------------------------
+     * 완주 가능 조건 (최대 모=5칸으로 0번을 지나 골인할 수 있는 칸)
+     *   외곽:     16 → 17 → 18 → 19 → 0 → 완주   (16,17,18,19, 0복귀)
+     *   지름길:   26 → 20(방) → 27 → 28 → 0 → 완주
+     *             (26, 20, 27, 28, 22 — 22는 22→20→27→28→0→완주 = 정확히 5칸)
+     *   0번은 출발해 나갔다 돌아온 말(hasLeftStart)일 때만 가능
+     * --------------------------------------------------------------- */
+    const GOAL_ELIGIBLE_NODES = new Set([0, 16, 17, 18, 19, 20, 22, 26, 27, 28]);
+
+    function canGoalFromNode(nodeId) {
+      return GOAL_ELIGIBLE_NODES.has(Number(nodeId));
+    }
+
+    function canPiecesGoal(pieces, nodeId) {
+      if (!pieces || pieces.length === 0) return false;
+      if (!canGoalFromNode(nodeId)) return false;
+      if (Number(nodeId) === 0) return pieces.some(p => p.hasLeftStart === true);
+      return pieces.some(p => p.hasLeftStart === true);
+    }
+
+    /* 특수 칸 위치 이동(드래그/옵션)은 게임 시작 전에만 허용:
+     * 말판에 올라간 말·완주한 말이 없고 승리자도 없을 때 */
+    function isSpecialEditAllowed() {
+      if (state.winnerTeamId !== null) return false;
+      for (const team of state.teams) {
+        for (const p of team.pieces) {
+          if (p.status === 'board' || p.status === 'finished') return false;
+        }
+      }
+      return true;
+    }
+
     function initGame() {
       historyStack = [];
       state.teams = [];
@@ -1062,7 +1104,8 @@
           pieces.push({
             id: p,
             status: 'waiting', // 'waiting' | 'board' | 'finished'
-            nodeId: null
+            nodeId: null,
+            hasLeftStart: false // 0번에서 실제로 출발해 판을 돌아온 말만 완주 가능
           });
         }
         state.teams.push({
@@ -1187,16 +1230,29 @@
           victims.forEach(v => {
             v.status = 'waiting';
             v.nodeId = null;
+            v.hasLeftStart = false;
           });
           capturedList.push({ teamName: otherTeam.name, count: victims.length });
         }
       });
 
       // Move selected pieces
-      movingPieces.forEach(p => {
-        p.status = 'board';
-        p.nodeId = targetNodeId;
-      });
+      if (targetNodeId === 0) {
+        // 0번(출발/도착): 업힌 말 중 하나라도 출발을 거쳤으면 스택 전체를 복귀한 말로 처리
+        const anyLeftStart = movingPieces.some(p => p.hasLeftStart === true) || friendlyOnTarget.some(p => p.hasLeftStart === true);
+        movingPieces.forEach(p => {
+          p.status = 'board';
+          p.nodeId = 0;
+          p.hasLeftStart = anyLeftStart;
+        });
+        friendlyOnTarget.forEach(p => { p.hasLeftStart = anyLeftStart; });
+      } else {
+        movingPieces.forEach(p => {
+          p.status = 'board';
+          p.nodeId = targetNodeId;
+          p.hasLeftStart = true; // 0번을 떠나 다른 칸에 올라가면 출발한 말
+        });
+      }
 
       const totalStacked = movingPieces.length + friendlyOnTarget.length;
       const special = getSpecialSpaceAtNode(targetNodeId);
@@ -1229,6 +1285,8 @@
       if (!state.selection || state.selection.type !== 'board') return;
       const movingPieces = getSelectedPieces();
       if (movingPieces.length === 0) return;
+      // 완주 버튼과 동일한 조건: 최대 모(5칸)로 0번을 넘어 완주할 수 있을 때만
+      if (!canPiecesGoal(movingPieces, state.selection.nodeId)) return;
 
       const team = state.teams[state.selection.teamId];
       saveHistorySnapshot();
@@ -1236,6 +1294,7 @@
       movingPieces.forEach(p => {
         p.status = 'finished';
         p.nodeId = null;
+        p.hasLeftStart = false;
       });
 
       const finishedCount = team.pieces.filter(p => p.status === 'finished').length;
@@ -1269,6 +1328,7 @@
       movingPieces.forEach(p => {
         p.status = 'waiting';
         p.nodeId = null;
+        p.hasLeftStart = false;
       });
 
       playSound('select');
@@ -1287,6 +1347,7 @@
       const separated = movingPieces[movingPieces.length - 1];
       separated.status = 'waiting';
       separated.nodeId = null;
+      separated.hasLeftStart = false;
 
       playSound('select');
       state.selection = { type: 'waiting', teamId: team.id, pieceId: separated.id };
@@ -1353,10 +1414,10 @@
         <path d="${diag2}" fill="none" stroke="#6b3e1b" stroke-width="9.5" stroke-opacity="0.2" />
         <path d="${diag2}" fill="none" stroke="#5c2d16" stroke-width="4" />
 
-        <!-- Direction Guide Arrow near Start (좌하단 출발 -> 왼쪽 변을 따라 위로) -->
+        <!-- Direction Guide Arrow near Start (좌하단 출발 -> 하단 변을 따라 오른쪽으로) -->
         <g opacity="0.6">
-          <path d="M 82 805 L 82 735" stroke="#9a3412" stroke-width="4" stroke-linecap="round" />
-          <path d="M 93 752 L 82 732 L 71 752" fill="none" stroke="#9a3412" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M 175 892 L 245 892" stroke="#9a3412" stroke-width="4" stroke-linecap="round" />
+          <path d="M 228 881 L 248 892 L 228 903" fill="none" stroke="#9a3412" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
         </g>
       `;
 
@@ -1557,6 +1618,14 @@
 
     function renderSpecialLegend() {
       const container = document.getElementById('special-legend-list');
+      const hint = document.getElementById('special-legend-hint');
+      if (hint) {
+        if (isSpecialEditAllowed()) {
+          hint.innerHTML = `💡 말판 위의 특수 칸 <b class="text-amber-200">배지나 아이콘을 드래그</b>해 다른 칸으로 옮길 수 있어요. 다른 특수 칸 위에 놓으면 서로 자리가 바뀝니다. <span class="text-amber-200/90">(게임 시작 전에만 이동 가능)</span>`;
+        } else {
+          hint.innerHTML = `🔒 게임 진행 중에는 특수 칸 이동이 잠겼습니다. 모든 말이 대기석으로 돌아가는 새 판에서 다시 옮길 수 있어요.`;
+        }
+      }
       if (!container) return;
       container.innerHTML = SPECIAL_SPACES.map(sp => {
         const assignedId = config.specialPositions[sp.key];
@@ -1610,8 +1679,9 @@
       } else {
         const countStr = pieces.length > 1 ? ` (×${pieces.length})` : '';
         title.textContent = `${team.name} 말${countStr}`;
-        desc.textContent = '이동할 칸을 클릭하거나 완주하세요';
-        btnGoal.disabled = false;
+        const canGoal = canPiecesGoal(pieces, state.selection.nodeId);
+        desc.textContent = canGoal ? '이동할 칸을 클릭하거나 완주하세요' : '이동할 칸을 클릭하세요';
+        btnGoal.disabled = !canGoal;
         btnReturn.disabled = false;
         btnSplit.disabled = pieces.length < 2;
       }
@@ -1658,10 +1728,15 @@
         const badgeY = getSpecialBadgeY(node);
         const leftPct = (node.x / BOARD_W) * 100;
         const topPct = (badgeY / BOARD_H) * 100;
+        const locked = !isSpecialEditAllowed();
+        const lockedCls = locked ? 'is-locked' : '';
+        const hintText = locked
+          ? `${sp.icon} ${sp.name} 배지 — 게임 진행 중에는 이동 잠금 (칸 클릭으로 말 이동)`
+          : `${sp.icon} ${sp.name} 배지 — 드래그해서 다른 칸으로 옮기기`;
         html += `
-          <div class="special-drag-handle" data-special-key="${sp.key}" data-node-id="${nid}"
+          <div class="special-drag-handle ${lockedCls}" data-special-key="${sp.key}" data-node-id="${nid}"
             style="left: ${leftPct}%; top: ${topPct}%; width: 10.4%; height: 5.4%;"
-            title="${sp.icon} ${sp.name} 배지 — 드래그해서 다른 칸으로 옮기기"></div>
+            title="${hintText}"></div>
         `;
       });
       layer.innerHTML = html;
@@ -1736,6 +1811,10 @@
     function activateSpecialDrag(ev) {
       const intent = specialDragIntent;
       if (!intent) return;
+      if (!isSpecialEditAllowed()) {
+        specialDragIntent = null;
+        return;
+      }
       const sp = SPECIAL_SPACES.find(s => s.key === intent.key);
       if (!sp) return;
       intent.active = true;
@@ -1862,7 +1941,8 @@
           startX: e.clientX,
           startY: e.clientY,
           active: false,
-          source: 'badge'
+          source: 'badge',
+          locked: !isSpecialEditAllowed()
         };
       });
 
@@ -1874,6 +1954,7 @@
         const nodeId = Number(hit.dataset.nodeId);
         const sp = getSpecialSpaceAtNode(nodeId);
         if (!sp) return;
+        if (!isSpecialEditAllowed()) return; // 게임 시작 후에는 아이콘 원 드래그 불가 (클릭 이동은 그대로)
         specialDragIntent = {
           key: sp.key,
           fromNodeId: nodeId,
@@ -1888,6 +1969,10 @@
       window.addEventListener('pointermove', (e) => {
         if (specialDragIntent && !specialDragIntent.active && e.pointerId === specialDragIntent.pointerId) {
           if (e.pointerType === 'mouse' && e.buttons === 0) {
+            specialDragIntent = null;
+            return;
+          }
+          if (!isSpecialEditAllowed()) {
             specialDragIntent = null;
             return;
           }
@@ -1957,6 +2042,7 @@
     }
 
     function handleSpecialPosChange(key, valueStr) {
+      if (!isSpecialEditAllowed()) { renderSetupModalControls(); return; }
       const newVal = Number(valueStr);
       if (newVal !== -1) {
         for (const sp of SPECIAL_SPACES) {
@@ -1971,6 +2057,7 @@
     }
 
     function randomizeTempSpecialSpaces() {
+      if (!isSpecialEditAllowed()) { renderSetupModalControls(); return; }
       playSound('select');
       const pool = BOARD_NODES.filter(n => n.id !== 0).map(n => n.id);
       for (let i = pool.length - 1; i > 0; i--) {
@@ -1984,6 +2071,7 @@
     }
 
     function resetTempSpecialSpaces() {
+      if (!isSpecialEditAllowed()) { renderSetupModalControls(); return; }
       playSound('select');
       SPECIAL_SPACES.forEach(sp => {
         tempSetup.specialPositions[sp.key] = sp.defaultNodeId;
@@ -1992,6 +2080,14 @@
     }
 
     function renderSetupModalControls() {
+      const specialEditable = isSpecialEditAllowed();
+      document.querySelectorAll('.special-edit-lockable').forEach(el => { el.disabled = !specialEditable; });
+      const specialHint = document.getElementById('setup-special-hint');
+      if (specialHint) {
+        specialHint.textContent = specialEditable
+          ? '경천섬·황금천국·음부·월명동이 놓일 말판 칸을 자유롭게 고르세요. 말판 위의 특수 칸 배지를 끌어서 옮길 수도 있습니다. (게임 시작 전에만 변경할 수 있습니다)'
+          : '🔒 게임 진행 중에는 특수 칸 위치를 변경할 수 없습니다. 모든 말이 대기 중인 새 게임에서만 다시 변경할 수 있습니다.';
+      }
       document.querySelectorAll('.setup-mode-btn').forEach(btn => {
         const active = btn.dataset.mode === tempSetup.playMode;
         btn.className = `setup-mode-btn rounded-xl p-3 border text-left transition flex items-start gap-2.5 ${
@@ -2018,8 +2114,8 @@
                 <span class="text-sm font-bold text-amber-100">${sp.icon} ${sp.name}</span>
                 <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/10" style="color: ${sp.accent};">${sp.effect}</span>
               </div>
-              <select onchange="handleSpecialPosChange('${sp.key}', this.value)"
-                class="w-full rounded-lg bg-[#161026] border border-amber-400/35 text-amber-100 text-xs xl:text-sm px-2.5 py-2 focus:outline-none focus:border-amber-300">
+              <select ${specialEditable ? '' : 'disabled'} onchange="handleSpecialPosChange('${sp.key}', this.value)"
+                class="special-edit-lockable w-full rounded-lg bg-[#161026] border border-amber-400/35 text-amber-100 text-xs xl:text-sm px-2.5 py-2 focus:outline-none focus:border-amber-300 disabled:opacity-40 disabled:cursor-not-allowed">
                 ${optionsHtml}
               </select>
             </div>
@@ -2064,7 +2160,7 @@
 
     function applyModeAndSpecialOnly() {
       config.playMode = tempSetup.playMode;
-      config.specialPositions = { ...tempSetup.specialPositions };
+      if (isSpecialEditAllowed()) config.specialPositions = { ...tempSetup.specialPositions };
       closeSetupModal();
       playSound('stack');
       renderBoardSVG();
