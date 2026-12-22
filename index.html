@@ -120,6 +120,107 @@
       50%      { box-shadow: 0 0 0 5px rgba(253, 224, 71, 0.95), 0 0 26px rgba(250, 204, 21, 0.95); }
     }
 
+    /* Special Space Mouse/Touch Drag & Drop */
+    .board-node-hit.has-special {
+      touch-action: none;
+    }
+
+    .board-node-hit.special-drop-available::after {
+      content: '';
+      position: absolute;
+      inset: 14%;
+      border-radius: 9999px;
+      border: 2px dashed rgba(180, 83, 9, 0.75);
+      background: rgba(254, 240, 138, 0.32);
+      pointer-events: none;
+      animation: specialDropPulse 0.9s ease-in-out infinite;
+    }
+
+    .board-node-hit.special-drop-hover::after {
+      border: 3px solid #b45309;
+      background: rgba(250, 204, 21, 0.62);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.95);
+      animation: none;
+    }
+
+    @keyframes specialDropPulse {
+      0%, 100% { opacity: 0.5; }
+      50%      { opacity: 1; }
+    }
+
+    .special-drag-handle {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+      border-radius: 12px;
+      border: 2px dashed transparent;
+      box-sizing: border-box;
+      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+
+    .special-drag-handle:hover {
+      border-color: rgba(120, 53, 15, 0.8);
+      background: rgba(254, 240, 138, 0.32);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
+    }
+
+    .special-drag-handle.is-dragging {
+      opacity: 0.28;
+    }
+
+    #board-svg g.special-space-group.is-dragging {
+      opacity: 0.25;
+    }
+
+    .special-drag-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transform: translate(-50%, -150%) rotate(-2deg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      border: 2px solid #fef08a;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(245, 158, 11, 0.4);
+      opacity: 0.96;
+      white-space: nowrap;
+    }
+
+    body.special-dragging,
+    body.special-dragging * {
+      cursor: grabbing !important;
+      user-select: none !important;
+    }
+
+    .special-move-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      z-index: 9998;
+      padding: 8px 18px;
+      border-radius: 9999px;
+      background: rgba(22, 16, 38, 0.95);
+      border: 1.5px solid #fbbf24;
+      color: #fef3c7;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      animation: specialToastPop 1.9s ease forwards;
+    }
+
+    @keyframes specialToastPop {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(10px); }
+      12%  { opacity: 1; transform: translateX(-50%) translateY(0); }
+      80%  { opacity: 1; }
+      100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+    }
+
     /* Game Pieces on Board */
     .board-piece-token {
       position: absolute;
@@ -361,6 +462,9 @@
           <div id="special-legend-list" class="grid grid-cols-2 gap-2 text-xs">
             <!-- Dynamically rendered legend -->
           </div>
+          <p class="text-[10px] xl:text-[11px] text-amber-100/70 mt-2 leading-snug">
+            💡 말판 위의 특수 칸 <b class="text-amber-200">배지나 아이콘을 드래그</b>해 다른 칸으로 옮길 수 있어요. 다른 특수 칸 위에 놓으면 서로 자리가 바뀝니다.
+          </p>
         </div>
       </section>
 
@@ -373,6 +477,9 @@
 
             <!-- Interactive Clickable Node Targets Layer -->
             <div id="nodes-layer" class="absolute inset-0 z-10"></div>
+
+            <!-- Special Space Drag Handles Layer (드래그해서 특수 칸 위치 이동) -->
+            <div id="special-drag-layer" class="absolute inset-0 z-[15] pointer-events-none"></div>
 
             <!-- Pieces Layer -->
             <div id="pieces-layer" class="absolute inset-0 z-20 pointer-events-none"></div>
@@ -478,12 +585,18 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <label class="block text-sm xl:text-base font-bold text-amber-200">✨ 특수 칸 위치 선택</label>
-              <p class="text-xs text-slate-300 mt-0.5">경천섬·황금천국·음부·월명동이 놓일 말판 칸을 자유롭게 고르세요.</p>
+              <p class="text-xs text-slate-300 mt-0.5">경천섬·황금천국·음부·월명동이 놓일 말판 칸을 자유롭게 고르세요. 말판 위의 특수 칸 배지를 마우스로 끌어서 옮길 수도 있습니다.</p>
             </div>
-            <button type="button" onclick="randomizeTempSpecialSpaces()"
-              class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 text-xs font-bold transition flex items-center gap-1">
-              <span>🎲</span><span>랜덤 배치</span>
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="resetTempSpecialSpaces()"
+                class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 border border-amber-400/30 text-xs font-bold transition flex items-center gap-1">
+                <span>↩️</span><span>기본 위치</span>
+              </button>
+              <button type="button" onclick="randomizeTempSpecialSpaces()"
+                class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 text-xs font-bold transition flex items-center gap-1">
+                <span>🎲</span><span>랜덤 배치</span>
+              </button>
+            </div>
           </div>
           <div id="setup-special-spaces" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <!-- Dynamically rendered special space selects -->
@@ -570,45 +683,46 @@
     const BOARD_H = 960;
 
     const BOARD_NODES = [
-      // Outer Ring (0 = 출발/도착 bottom-right, going counter-clockwise)
-      { id: 0,  x: 1220, y: 840, type: 'start',  label: '출발·도착', desc: '0번 (출발·도착)' },
-      { id: 1,  x: 1220, y: 696, type: 'normal', label: '도',       desc: '1번 (우측·도)' },
-      { id: 2,  x: 1220, y: 552, type: 'normal', label: '개',       desc: '2번 (우측·개)' },
-      { id: 3,  x: 1220, y: 408, type: 'normal', label: '걸',       desc: '3번 (우측·걸)' },
-      { id: 4,  x: 1220, y: 264, type: 'normal', label: '윷',       desc: '4번 (우측·윷)' },
-      { id: 5,  x: 1220, y: 120, type: 'corner', label: '모',       desc: '5번 (우상 모서리)' },
+      // Outer Ring (0 = 출발/도착 bottom-left, going clockwise: up left side -> top -> right side -> bottom)
+      // (기존 우하단 출발·반시계 판을 좌우 대칭(x' = BOARD_W - x)해 좌하단 출발·시계 방향으로 변경)
+      { id: 0,  x: 140,  y: 840, type: 'start',  label: '출발·도착', desc: '0번 (좌하 출발·도착)' },
+      { id: 1,  x: 140,  y: 696, type: 'normal', label: '도',       desc: '1번 (좌측·도)' },
+      { id: 2,  x: 140,  y: 552, type: 'normal', label: '개',       desc: '2번 (좌측·개)' },
+      { id: 3,  x: 140,  y: 408, type: 'normal', label: '걸',       desc: '3번 (좌측·걸)' },
+      { id: 4,  x: 140,  y: 264, type: 'normal', label: '윷',       desc: '4번 (좌측·윷)' },
+      { id: 5,  x: 140,  y: 120, type: 'corner', label: '모',       desc: '5번 (좌상 모서리)' },
 
-      { id: 6,  x: 1004, y: 120, type: 'normal', label: '',         desc: '6번 (상단 1)' },
-      { id: 7,  x: 788,  y: 120, type: 'normal', label: '',         desc: '7번 (상단 2)' },
-      { id: 8,  x: 572,  y: 120, type: 'normal', label: '',         desc: '8번 (상단 3)' },
-      { id: 9,  x: 356,  y: 120, type: 'normal', label: '',         desc: '9번 (상단 4)' },
-      { id: 10, x: 140,  y: 120, type: 'corner', label: '모',       desc: '10번 (좌상 모서리)' },
+      { id: 6,  x: 356,  y: 120, type: 'normal', label: '',         desc: '6번 (상단 1)' },
+      { id: 7,  x: 572,  y: 120, type: 'normal', label: '',         desc: '7번 (상단 2)' },
+      { id: 8,  x: 788,  y: 120, type: 'normal', label: '',         desc: '8번 (상단 3)' },
+      { id: 9,  x: 1004, y: 120, type: 'normal', label: '',         desc: '9번 (상단 4)' },
+      { id: 10, x: 1220, y: 120, type: 'corner', label: '모',       desc: '10번 (우상 모서리)' },
 
-      { id: 11, x: 140,  y: 264, type: 'normal', label: '',         desc: '11번 (좌측 1)' },
-      { id: 12, x: 140,  y: 408, type: 'normal', label: '',         desc: '12번 (좌측 2)' },
-      { id: 13, x: 140,  y: 552, type: 'normal', label: '',         desc: '13번 (좌측 3)' },
-      { id: 14, x: 140,  y: 696, type: 'normal', label: '',         desc: '14번 (좌측 4)' },
-      { id: 15, x: 140,  y: 840, type: 'corner', label: '모',       desc: '15번 (좌하 모서리)' },
+      { id: 11, x: 1220, y: 264, type: 'normal', label: '',         desc: '11번 (우측 1)' },
+      { id: 12, x: 1220, y: 408, type: 'normal', label: '',         desc: '12번 (우측 2)' },
+      { id: 13, x: 1220, y: 552, type: 'normal', label: '',         desc: '13번 (우측 3)' },
+      { id: 14, x: 1220, y: 696, type: 'normal', label: '',         desc: '14번 (우측 4)' },
+      { id: 15, x: 1220, y: 840, type: 'corner', label: '모',       desc: '15번 (우하 모서리)' },
 
-      { id: 16, x: 356,  y: 840, type: 'normal', label: '',         desc: '16번 (하단 1)' },
-      { id: 17, x: 572,  y: 840, type: 'normal', label: '',         desc: '17번 (하단 2)' },
-      { id: 18, x: 788,  y: 840, type: 'normal', label: '',         desc: '18번 (하단 3)' },
-      { id: 19, x: 1004, y: 840, type: 'normal', label: '',         desc: '19번 (하단 4)' },
+      { id: 16, x: 1004, y: 840, type: 'normal', label: '',         desc: '16번 (하단 1)' },
+      { id: 17, x: 788,  y: 840, type: 'normal', label: '',         desc: '17번 (하단 2)' },
+      { id: 18, x: 572,  y: 840, type: 'normal', label: '',         desc: '18번 (하단 3)' },
+      { id: 19, x: 356,  y: 840, type: 'normal', label: '',         desc: '19번 (하단 4)' },
 
       // Center (방)
       { id: 20, x: 680,  y: 480, type: 'center', label: '방',       desc: '20번 (중앙 방)' },
 
-      // Diagonal: Top-Right (5) -> Center (20) -> Bottom-Left (15)
-      { id: 21, x: 1040, y: 240, type: 'diag',   label: '',         desc: '21번 (우상 대각선 1)' },
-      { id: 22, x: 860,  y: 360, type: 'diag',   label: '',         desc: '22번 (우상 대각선 2)' },
-      { id: 23, x: 500,  y: 600, type: 'diag',   label: '',         desc: '23번 (좌하 대각선 1)' },
-      { id: 24, x: 320,  y: 720, type: 'diag',   label: '',         desc: '24번 (좌하 대각선 2)' },
+      // Diagonal: Top-Left (5) -> Center (20) -> Bottom-Right (15)
+      { id: 21, x: 320,  y: 240, type: 'diag',   label: '',         desc: '21번 (좌상 대각선 1)' },
+      { id: 22, x: 500,  y: 360, type: 'diag',   label: '',         desc: '22번 (좌상 대각선 2)' },
+      { id: 23, x: 860,  y: 600, type: 'diag',   label: '',         desc: '23번 (우하 대각선 1)' },
+      { id: 24, x: 1040, y: 720, type: 'diag',   label: '',         desc: '24번 (우하 대각선 2)' },
 
-      // Diagonal: Top-Left (10) -> Center (20) -> Bottom-Right (0)
-      { id: 25, x: 320,  y: 240, type: 'diag',   label: '',         desc: '25번 (좌상 대각선 1)' },
-      { id: 26, x: 500,  y: 360, type: 'diag',   label: '',         desc: '26번 (좌상 대각선 2)' },
-      { id: 27, x: 860,  y: 600, type: 'diag',   label: '',         desc: '27번 (우하 대각선 1)' },
-      { id: 28, x: 1040, y: 720, type: 'diag',   label: '',         desc: '28번 (우하 대각선 2)' }
+      // Diagonal: Top-Right (10) -> Center (20) -> Bottom-Left (0)
+      { id: 25, x: 1040, y: 240, type: 'diag',   label: '',         desc: '25번 (우상 대각선 1)' },
+      { id: 26, x: 860,  y: 360, type: 'diag',   label: '',         desc: '26번 (우상 대각선 2)' },
+      { id: 27, x: 500,  y: 600, type: 'diag',   label: '',         desc: '27번 (좌하 대각선 1)' },
+      { id: 28, x: 320,  y: 720, type: 'diag',   label: '',         desc: '28번 (좌하 대각선 2)' }
     ];
 
     /* Special Event Spaces Definitions */
@@ -1040,6 +1154,10 @@
     }
 
     function handleNodeClick(targetNodeId) {
+      if (suppressNodeClickAfterDrag) {
+        suppressNodeClickAfterDrag = false;
+        return;
+      }
       if (!state.selection) return;
       if (state.selection.type === 'board' && state.selection.nodeId === targetNodeId) {
         clearSelection();
@@ -1186,6 +1304,12 @@
     /* =========================================================================
      * 6. RENDERING SVG BOARD, NODES, PIECES & PANELS
      * ========================================================================= */
+    function getSpecialBadgeY(node) {
+      if (node.y >= 800) return node.y + 54;
+      if (node.y <= 140) return node.y - 58;
+      return node.y + 52;
+    }
+
     function renderBoardSVG() {
       const svg = document.getElementById('board-svg');
       const getN = (id) => BOARD_NODES[id];
@@ -1229,10 +1353,10 @@
         <path d="${diag2}" fill="none" stroke="#6b3e1b" stroke-width="9.5" stroke-opacity="0.2" />
         <path d="${diag2}" fill="none" stroke="#5c2d16" stroke-width="4" />
 
-        <!-- Direction Guide Arrow near Start -->
+        <!-- Direction Guide Arrow near Start (좌하단 출발 -> 왼쪽 변을 따라 위로) -->
         <g opacity="0.6">
-          <path d="M 1278 805 L 1278 735" stroke="#9a3412" stroke-width="4" stroke-linecap="round" />
-          <path d="M 1267 752 L 1278 732 L 1289 752" fill="none" stroke="#9a3412" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M 82 805 L 82 735" stroke="#9a3412" stroke-width="4" stroke-linecap="round" />
+          <path d="M 93 752 L 82 732 L 71 752" fill="none" stroke="#9a3412" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
         </g>
       `;
 
@@ -1240,12 +1364,10 @@
         const sp = getSpecialSpaceAtNode(node.id);
 
         if (sp) {
-          let badgeY = node.y + 52;
-          if (node.y >= 800) badgeY = node.y + 54;
-          else if (node.y <= 140) badgeY = node.y - 58;
+          const badgeY = getSpecialBadgeY(node);
 
           svgContent += `
-            <g filter="url(#softShadow)">
+            <g filter="url(#softShadow)" class="special-space-group" data-special-group="${sp.key}">
               <circle cx="${node.x}" cy="${node.y}" r="42" fill="${sp.accent}" fill-opacity="0.22" />
               <circle cx="${node.x}" cy="${node.y}" r="35" fill="${sp.bgFill}" stroke="${sp.color}" stroke-width="4.5" />
               <circle cx="${node.x}" cy="${node.y}" r="27" fill="none" stroke="${sp.color}" stroke-width="1.8" stroke-dasharray="4 3" stroke-opacity="0.7" />
@@ -1310,12 +1432,16 @@
 
         const isSameNode = state.selection && state.selection.type === 'board' && state.selection.nodeId === node.id;
         const targetClass = hasSelection && !isSameNode ? 'targetable' : '';
+        const specialHere = getSpecialSpaceAtNode(node.id);
+        const specialCls = specialHere ? 'has-special' : '';
+        const specialHint = specialHere ? ` · ${specialHere.icon} ${specialHere.name} 아이콘/배지를 드래그해 위치 이동` : '';
 
         html += `
           <div onclick="handleNodeClick(${node.id})"
+            data-node-id="${node.id}"
             style="left: ${leftPct}%; top: ${topPct}%; width: ${wPct}%; height: ${hPct}%;"
-            class="board-node-hit ${targetClass}"
-            title="${getNodeDisplayName(node.id)}">
+            class="board-node-hit ${targetClass} ${specialCls}"
+            title="${getNodeDisplayName(node.id)}${specialHint}">
           </div>
         `;
       });
@@ -1493,6 +1619,7 @@
 
     function renderAll() {
       renderNodeTargets();
+      renderSpecialDragHandles();
       renderPiecesOnBoard();
       renderTeamsPanel();
       renderSpecialLegend();
@@ -1500,6 +1627,295 @@
       renderYutPanel();
       updateUndoButton();
     }
+
+    /* =========================================================================
+     * 6.5 SPECIAL SPACE DRAG-AND-DROP (MOUSE / TOUCH POINTER EVENTS)
+     *   - 특수 칸 배지(또는 특수 칸 아이콘 원)를 드래그해 다른 유효 노드로 이동
+     *   - 출발 노드(0)에는 놓을 수 없음 / 다른 특수 칸 위에 놓으면 서로 자리 교환(swap)
+     *   - 칸 밖이나 올라갈 수 없는 곳에 놓으면 원래 자리 유지
+     * ========================================================================= */
+    let specialDragIntent = null;
+    let activeSpecialDrag = null;
+    let suppressNodeClickAfterDrag = false;
+
+    function isSpecialDropNode(nodeId) {
+      return nodeId !== 0 && !!BOARD_NODES[nodeId];
+    }
+
+    function getNodeHitEl(nodeId) {
+      return document.querySelector(`#nodes-layer .board-node-hit[data-node-id="${nodeId}"]`);
+    }
+
+    function renderSpecialDragHandles() {
+      const layer = document.getElementById('special-drag-layer');
+      if (!layer) return;
+      let html = '';
+      SPECIAL_SPACES.forEach(sp => {
+        const nid = config.specialPositions[sp.key];
+        if (nid === undefined || nid === null || nid < 0) return;
+        const node = BOARD_NODES[nid];
+        if (!node) return;
+        const badgeY = getSpecialBadgeY(node);
+        const leftPct = (node.x / BOARD_W) * 100;
+        const topPct = (badgeY / BOARD_H) * 100;
+        html += `
+          <div class="special-drag-handle" data-special-key="${sp.key}" data-node-id="${nid}"
+            style="left: ${leftPct}%; top: ${topPct}%; width: 10.4%; height: 5.4%;"
+            title="${sp.icon} ${sp.name} 배지 — 드래그해서 다른 칸으로 옮기기"></div>
+        `;
+      });
+      layer.innerHTML = html;
+    }
+
+    function findSpecialDropNodeAt(clientX, clientY) {
+      const stage = document.getElementById('board-stage');
+      if (!stage) return null;
+      const rect = stage.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+      const bx = ((clientX - rect.left) / rect.width) * BOARD_W;
+      const by = ((clientY - rect.top) / rect.height) * BOARD_H;
+      let bestId = null;
+      let bestDist = Infinity;
+      for (const node of BOARD_NODES) {
+        if (!isSpecialDropNode(node.id)) continue;
+        const d = Math.hypot(node.x - bx, node.y - by);
+        if (d < bestDist) {
+          bestDist = d;
+          bestId = node.id;
+        }
+      }
+      return bestDist <= 82 ? bestId : null;
+    }
+
+    function createSpecialDragGhost(sp, ev) {
+      const ghost = document.createElement('div');
+      ghost.id = 'special-drag-ghost';
+      ghost.className = 'special-drag-ghost';
+      ghost.style.background = sp.badgeBg;
+      ghost.innerHTML = `
+        <span style="font-size: 22px; line-height: 1;">${sp.icon}</span>
+        <span style="display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15;">
+          <span style="font-weight: 900; font-size: 14px; color: #ffffff;">${sp.name}</span>
+          <span style="font-weight: 700; font-size: 11px; color: #fef08a;">${sp.effect}</span>
+        </span>
+        <span id="special-drag-ghost-target" style="font-weight: 700; font-size: 11px; color: #fef08a; border-left: 1px solid rgba(255,255,255,0.35); padding-left: 8px; margin-left: 2px;"></span>
+      `;
+      ghost.style.left = ev.clientX + 'px';
+      ghost.style.top = ev.clientY + 'px';
+      document.body.appendChild(ghost);
+      return ghost;
+    }
+
+    function updateSpecialDragTargetLabel(hoverNodeId) {
+      const label = document.getElementById('special-drag-ghost-target');
+      if (!label || !activeSpecialDrag) return;
+      if (hoverNodeId === null || hoverNodeId === undefined) {
+        label.textContent = '칸 위에 놓으세요';
+      } else if (hoverNodeId === activeSpecialDrag.fromNodeId) {
+        label.textContent = '원위치';
+      } else {
+        const occupant = getSpecialSpaceAtNode(hoverNodeId);
+        if (occupant && occupant.key !== activeSpecialDrag.key) {
+          label.textContent = `↔ ${occupant.name}와 자리 바꿈`;
+        } else {
+          label.textContent = `→ ${BOARD_NODES[hoverNodeId].desc}`;
+        }
+      }
+    }
+
+    function setSpecialDropHover(hoverNodeId) {
+      document.querySelectorAll('#nodes-layer .board-node-hit.special-drop-hover').forEach(el => {
+        if (Number(el.dataset.nodeId) !== hoverNodeId) el.classList.remove('special-drop-hover');
+      });
+      if (hoverNodeId !== null && hoverNodeId !== undefined) {
+        const el = getNodeHitEl(hoverNodeId);
+        if (el) el.classList.add('special-drop-hover');
+      }
+    }
+
+    function activateSpecialDrag(ev) {
+      const intent = specialDragIntent;
+      if (!intent) return;
+      const sp = SPECIAL_SPACES.find(s => s.key === intent.key);
+      if (!sp) return;
+      intent.active = true;
+      activeSpecialDrag = {
+        key: intent.key,
+        fromNodeId: intent.fromNodeId,
+        pointerId: intent.pointerId,
+        ghost: createSpecialDragGhost(sp, ev),
+        hoverNodeId: null
+      };
+      suppressNodeClickAfterDrag = true;
+      document.body.classList.add('special-dragging');
+      document.querySelectorAll('#special-drag-layer .special-drag-handle').forEach(el => {
+        if (el.dataset.specialKey === intent.key) el.classList.add('is-dragging');
+      });
+      const svgGroup = document.querySelector(`#board-svg g.special-space-group[data-special-group="${intent.key}"]`);
+      if (svgGroup) svgGroup.classList.add('is-dragging');
+      document.querySelectorAll('#nodes-layer .board-node-hit').forEach(el => {
+        if (isSpecialDropNode(Number(el.dataset.nodeId))) el.classList.add('special-drop-available');
+      });
+      updateSpecialDrag(ev);
+    }
+
+    function updateSpecialDrag(ev) {
+      if (!activeSpecialDrag) return;
+      if (activeSpecialDrag.ghost) {
+        activeSpecialDrag.ghost.style.left = ev.clientX + 'px';
+        activeSpecialDrag.ghost.style.top = ev.clientY + 'px';
+      }
+      const hoverId = findSpecialDropNodeAt(ev.clientX, ev.clientY);
+      activeSpecialDrag.hoverNodeId = hoverId;
+      setSpecialDropHover(hoverId);
+      updateSpecialDragTargetLabel(hoverId);
+    }
+
+    function finishSpecialDrag(commit) {
+      if (!activeSpecialDrag) {
+        specialDragIntent = null;
+        return;
+      }
+      const drag = activeSpecialDrag;
+      const sp = SPECIAL_SPACES.find(s => s.key === drag.key);
+      let moved = false;
+      let occupant = null;
+      const targetId = drag.hoverNodeId;
+
+      if (commit && targetId !== null && targetId !== drag.fromNodeId && isSpecialDropNode(targetId)) {
+        occupant = SPECIAL_SPACES.find(s => s.key !== drag.key && config.specialPositions[s.key] === targetId) || null;
+        config.specialPositions[drag.key] = targetId;
+        if (occupant) config.specialPositions[occupant.key] = drag.fromNodeId;
+        moved = true;
+      }
+
+      if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+      document.body.classList.remove('special-dragging');
+      document.querySelectorAll('#special-drag-layer .special-drag-handle.is-dragging').forEach(el => el.classList.remove('is-dragging'));
+      document.querySelectorAll('#board-svg g.special-space-group.is-dragging').forEach(el => el.classList.remove('is-dragging'));
+      document.querySelectorAll('#nodes-layer .board-node-hit.special-drop-available, #nodes-layer .board-node-hit.special-drop-hover').forEach(el => {
+        el.classList.remove('special-drop-available');
+        el.classList.remove('special-drop-hover');
+      });
+      activeSpecialDrag = null;
+      specialDragIntent = null;
+      // 드래그 직후 브라우저가 보내는 click 한 번을 무시한 뒤 플래그 해제
+      setTimeout(() => { suppressNodeClickAfterDrag = false; }, 150);
+
+      if (moved && sp) {
+        playSound('stack');
+        renderBoardSVG();
+        renderAll();
+        showSpecialMoveToast(sp, targetId, occupant);
+      }
+    }
+
+    function showSpecialMoveToast(sp, targetId, occupant) {
+      document.querySelectorAll('.special-move-toast').forEach(el => el.remove());
+      const toast = document.createElement('div');
+      toast.className = 'special-move-toast';
+      if (occupant) {
+        toast.innerHTML = `${sp.icon} <b>${sp.name}</b> ↔ ${occupant.icon} <b>${occupant.name}</b> 자리 바꿈`;
+      } else {
+        toast.innerHTML = `${sp.icon} <b>${sp.name}</b> 위치를 <b>${BOARD_NODES[targetId].desc}</b>로 옮겼습니다`;
+      }
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 1950);
+    }
+
+    function handleSpecialPointerUp(e) {
+      if (!specialDragIntent && !activeSpecialDrag) return;
+      if (specialDragIntent && e.pointerId === specialDragIntent.pointerId && !specialDragIntent.active) {
+        const intent = specialDragIntent;
+        specialDragIntent = null;
+        if (intent.source === 'badge') {
+          // 배지를 드래그하지 않고 클릭만 한 경우: 일반 노드 클릭(말 이동)과 동일하게 처리
+          handleNodeClick(intent.fromNodeId);
+        }
+        // source === 'node' 이면 네이티브 onclick(handleNodeClick)이 그대로 처리
+        return;
+      }
+      if (activeSpecialDrag && e.pointerId === activeSpecialDrag.pointerId) {
+        finishSpecialDrag(e.type === 'pointerup');
+      }
+    }
+
+    function initSpecialDragControls() {
+      const specialLayer = document.getElementById('special-drag-layer');
+      const nodesLayer = document.getElementById('nodes-layer');
+      if (!specialLayer || !nodesLayer) return;
+
+      // 1) 특수 칸 배지(라벨) 핸들에서 드래그 시작
+      specialLayer.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('.special-drag-handle');
+        if (!handle) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const key = handle.dataset.specialKey;
+        const fromNodeId = config.specialPositions[key];
+        if (fromNodeId === undefined || fromNodeId === null || fromNodeId < 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        specialDragIntent = {
+          key,
+          fromNodeId,
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          source: 'badge'
+        };
+      });
+
+      // 2) 특수 칸 아이콘 원(노드)에서도 드래그 가능 (6px 이상 움직이면 드래그 시작)
+      nodesLayer.addEventListener('pointerdown', (e) => {
+        const hit = e.target.closest('.board-node-hit');
+        if (!hit) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        const nodeId = Number(hit.dataset.nodeId);
+        const sp = getSpecialSpaceAtNode(nodeId);
+        if (!sp) return;
+        specialDragIntent = {
+          key: sp.key,
+          fromNodeId: nodeId,
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          source: 'node'
+        };
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (specialDragIntent && !specialDragIntent.active && e.pointerId === specialDragIntent.pointerId) {
+          if (e.pointerType === 'mouse' && e.buttons === 0) {
+            specialDragIntent = null;
+            return;
+          }
+          const dist = Math.hypot(e.clientX - specialDragIntent.startX, e.clientY - specialDragIntent.startY);
+          if (dist > 6) activateSpecialDrag(e);
+        }
+        if (activeSpecialDrag && e.pointerId === activeSpecialDrag.pointerId) {
+          e.preventDefault();
+          updateSpecialDrag(e);
+        }
+      }, { passive: false });
+
+      window.addEventListener('pointerup', handleSpecialPointerUp);
+
+      window.addEventListener('pointercancel', (e) => {
+        if (activeSpecialDrag && e.pointerId === activeSpecialDrag.pointerId) {
+          finishSpecialDrag(false);
+        } else if (specialDragIntent && e.pointerId === specialDragIntent.pointerId) {
+          specialDragIntent = null;
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeSpecialDrag) finishSpecialDrag(false);
+      });
+    }
+
+    initSpecialDragControls();
 
     /* =========================================================================
      * 7. SETUP / OPTIONS MODAL & VICTORY MODAL
@@ -1563,6 +1979,14 @@
       }
       SPECIAL_SPACES.forEach((sp, idx) => {
         tempSetup.specialPositions[sp.key] = pool[idx];
+      });
+      renderSetupModalControls();
+    }
+
+    function resetTempSpecialSpaces() {
+      playSound('select');
+      SPECIAL_SPACES.forEach(sp => {
+        tempSetup.specialPositions[sp.key] = sp.defaultNodeId;
       });
       renderSetupModalControls();
     }
