@@ -356,6 +356,15 @@
       max-width: 100%;
     }
 
+    /* When the popup covers the header title, fade the title text out instead of leaving clipped letters behind */
+    header > div:first-child {
+      transition: opacity 0.15s ease;
+    }
+
+    header.fab-dim-title > div:first-child {
+      opacity: 0;
+    }
+
     /* Computer Yut Stick Styling & Animations */
     .yut-stick {
       position: relative;
@@ -2578,6 +2587,15 @@
       const centeredLeft = vw / 2 - barW / 2 + shift;
       if (centeredLeft < gap) shift += gap - centeredLeft;
       barWrap.style.setProperty('--fab-shift', `${Math.round(shift)}px`);
+
+      // 팝업이 헤더 제목 글자 위로 겹치면 잘린 글자가 삐져나오지 않게 제목만 살짝 숨긴다(레이아웃 변화 없음)
+      const headerEl = document.querySelector('header');
+      if (headerEl) {
+        const h1 = headerEl.querySelector('h1');
+        const sub = headerEl.querySelector('p');
+        const titleRight = Math.max(h1 ? h1.getBoundingClientRect().right : 0, sub ? sub.getBoundingClientRect().right : 0);
+        headerEl.classList.toggle('fab-dim-title', centeredLeft < titleRight - 2);
+      }
     }
 
     function renderSelectionPanel() {
@@ -2595,6 +2613,10 @@
       const setBarVisible = (visible) => {
         bar.classList.toggle('hidden', !visible);
         if (barWrap) barWrap.classList.toggle('hidden', !visible);
+        if (!visible) {
+          const headerEl = document.querySelector('header');
+          if (headerEl) headerEl.classList.remove('fab-dim-title');
+        }
       };
 
       const hideFloatChips = () => {
