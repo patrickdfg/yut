@@ -456,7 +456,6 @@
 
       <!-- Left Column: Computer Yut, Teams & Special Legend -->
       <section class="lg:col-span-3 order-2 lg:order-1 flex flex-col gap-2 xl:gap-3 lg:h-full lg:overflow-y-auto pr-0.5">
-
         <!-- Status Header Card (display toggle in options modal; hidden by default) -->
         <div id="team-status-card" class="lacquer-card rounded-2xl p-2.5 border-amber-400/35 flex-shrink-0 hidden">
           <div class="flex flex-wrap items-center justify-between gap-1.5">
@@ -475,7 +474,7 @@
 
         <!-- Computer Yut Throw Panel (Shown only in 'digital' mode) -->
         <div id="computer-yut-panel" class="lacquer-card rounded-2xl p-2 border-amber-400/45 flex-shrink-0">
-          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+          <div class="flex items-center justify-between gap-1.5 mb-1">
             <h3 class="font-trad text-base text-amber-200 flex items-center gap-1.5 whitespace-nowrap">
               <span>🪵</span> 컴퓨터 윷 던지기
             </h3>
@@ -532,8 +531,9 @@
           <div id="special-legend-list" class="grid grid-cols-2 gap-1.5 text-[10px]">
             <!-- Dynamically rendered legend -->
           </div>
-          <p id="special-legend-hint" class="text-[9px] text-amber-100/70 mt-1.5 leading-snug">
-            💡 말판 위의 특수 칸 <b class="text-amber-200">배지나 아이콘을 드래그</b>해 다른 칸으로 옮길 수 있어요. 다른 특수 칸 위에 놓으면 서로 자리가 바뀝니다.
+          <p id="special-legend-hint" class="text-[9px] text-amber-100/70 mt-1 leading-snug"
+            title="말판 위의 특수 칸 배지나 아이콘을 드래그해 다른 칸으로 옮길 수 있어요. 다른 특수 칸 위에 놓으면 서로 자리가 바뀝니다. (게임 시작 전에만 가능)">
+            💡 배지를 드래그해 다른 칸으로 이동 (시작 전만)
           </p>
         </div>
       </section>
@@ -2021,11 +2021,11 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 bg-black/35 rounded-xl p-1.5 border border-white/10 min-h-[46px]">
+            <div class="flex flex-wrap items-center gap-1.5 bg-black/35 rounded-xl p-1 border border-white/10 min-h-[44px]">
               ${waitButtonsHtml}
             </div>
 
-            <div class="flex items-center justify-between text-[10px] text-slate-300 mt-1 px-0.5">
+            <div class="flex items-center justify-between text-[10px] text-slate-300 mt-0.5 px-0.5">
               <span>대기 ${waitingPieces.length} · 말판 ${boardCount}</span>
               <span class="font-bold text-emerald-300">완주 ${finishedCount}/${team.pieces.length}</span>
             </div>
@@ -2039,9 +2039,9 @@
       const hint = document.getElementById('special-legend-hint');
       if (hint) {
         if (isSpecialEditAllowed()) {
-          hint.innerHTML = `💡 말판 위의 특수 칸 <b class="text-amber-200">배지나 아이콘을 드래그</b>해 다른 칸으로 옮길 수 있어요 (게임 시작 전에만 가능).`;
+          hint.innerHTML = `💡 배지를 드래그해 다른 칸으로 이동 (시작 전만)`;
         } else {
-          hint.innerHTML = `🔒 게임 진행 중에는 특수 칸 이동이 잠겼습니다. 새 판에서 다시 옮길 수 있어요.`;
+          hint.innerHTML = `🔒 게임 중에는 특수 칸 이동이 잠겨 있어요`;
         }
       }
       if (!container) return;
@@ -2051,7 +2051,7 @@
           ? `${assignedId}번`
           : '미배치';
         return `
-          <div class="rounded-lg bg-black/35 border border-white/10 px-1.5 py-1 flex flex-col gap-0.5 min-w-0">
+          <div class="rounded-lg bg-black/35 border border-white/10 px-1.5 py-0.5 flex flex-col gap-0.5 min-w-0">
             <div class="flex items-center justify-between gap-1 min-w-0">
               <span class="font-bold text-[10px] text-amber-100 truncate">${sp.icon} ${sp.name}</span>
               <span class="text-[9px] px-1 py-px rounded bg-white/10 text-slate-300 flex-shrink-0 leading-tight">${posLabel}</span>
@@ -2918,7 +2918,7 @@
 
       if (pendingChipsEl && pendingStatusEl) {
         if (pendingThrows.length === 0) {
-          pendingChipsEl.innerHTML = `<span class="text-[10px] text-slate-400 italic">던진 윷이 없습니다 — 윷을 던지면 여기에 남은 윷이 쌓입니다</span>`;
+          pendingChipsEl.innerHTML = `<span class="text-[10px] text-slate-400 italic">윷을 던지면 여기에 쌓여요</span>`;
           pendingStatusEl.textContent = '윷을 던져 주세요';
         } else {
           const activeThrow = getActiveThrow();
