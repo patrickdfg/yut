@@ -387,6 +387,16 @@
     ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); border-radius: 99px; }
     ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.45); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.7); }
+
+    /* Tablet landscape: keep the board 17:12 while fitting both the available width and height */
+    @media (min-width: 1024px) {
+      .board-fit-col { container-type: size; }
+      .board-outer-frame.board-frame-fit {
+        height: min(100cqh, calc(100cqw * 12 / 17));
+        width: auto;
+        max-width: 100%;
+      }
+    }
   </style>
 </head>
 <body class="relative">
@@ -394,139 +404,143 @@
   <canvas id="fx-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
 
   <!-- Main App Shell (Optimized for 1920x1080 Full HD) -->
-  <div class="relative z-10 w-full max-w-[1920px] mx-auto px-3 sm:px-5 xl:px-7 py-2.5 xl:py-3.5 min-h-screen lg:h-screen flex flex-col gap-3">
+  <div class="relative z-10 w-full max-w-[1920px] mx-auto px-3 sm:px-5 xl:px-7 py-2 xl:py-3.5 min-h-screen lg:h-screen flex flex-col gap-2 xl:gap-3">
 
     <!-- Top Header Bar -->
-    <header class="lacquer-card rounded-2xl px-4 xl:px-6 py-2.5 xl:py-3 flex flex-wrap items-center justify-between gap-2.5 flex-shrink-0">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 xl:w-12 xl:h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/30 text-2xl xl:text-3xl">
+    <header class="lacquer-card rounded-2xl px-3 sm:px-4 xl:px-6 py-1.5 xl:py-2.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 flex-shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <div class="w-9 h-9 xl:w-11 xl:h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/30 text-xl xl:text-2xl flex-shrink-0">
           🏮
         </div>
-        <div>
-          <h1 class="font-trad text-2xl sm:text-3xl xl:text-4xl gold-gradient-text leading-none">
+        <div class="min-w-0">
+          <h1 class="font-trad text-xl sm:text-2xl xl:text-3xl gold-gradient-text leading-none whitespace-nowrap">
             전통 윷놀이 디지털 말판
           </h1>
-          <p class="text-[11px] sm:text-xs xl:text-sm text-amber-100/75 mt-0.5">
-            클릭으로 말을 옮기고, 특수 칸과 컴퓨터·실제 윷 모드를 선택해 즐기세요 (컴퓨터 윷은 윷 결과로 갈 수 있는 칸만 이동)
+          <p class="text-[11px] sm:text-xs xl:text-sm text-amber-100/75 mt-0.5 truncate"
+            title="클릭으로 말을 옮기고, 특수 칸과 컴퓨터·실제 윷 모드를 선택해 즐기세요 (컴퓨터 윷은 윷 결과로 갈 수 있는 칸만 이동)">
+            클릭으로 말을 옮기고, 특수 칸과 윷 모드를 선택해 즐기세요
           </p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-nowrap items-center gap-1.5 xl:gap-2 flex-shrink-0">
         <button id="btn-undo" onclick="undoAction()" disabled
-          class="action-btn px-3 py-2 xl:px-4 xl:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-amber-100 font-semibold text-xs sm:text-sm xl:text-base border border-amber-400/25 flex items-center gap-1.5"
+          class="action-btn px-2.5 sm:px-3 xl:px-4 py-1.5 sm:py-2 xl:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-amber-100 font-semibold text-xs sm:text-sm xl:text-base border border-amber-400/25 flex items-center gap-1.5 whitespace-nowrap"
           title="되돌리기 (Ctrl+Z)">
           <span>↩️</span><span>되돌리기</span>
         </button>
 
         <button id="btn-sound" onclick="toggleSound()"
-          class="action-btn px-3 py-2 xl:px-4 xl:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 font-semibold text-xs sm:text-sm xl:text-base border border-amber-400/25 flex items-center gap-1.5">
+          class="action-btn px-2.5 sm:px-3 xl:px-4 py-1.5 sm:py-2 xl:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 font-semibold text-xs sm:text-sm xl:text-base border border-amber-400/25 flex items-center gap-1.5 whitespace-nowrap">
           <span id="sound-icon">🔊</span><span class="hidden sm:inline">효과음</span>
         </button>
 
         <button onclick="toggleFullscreen()"
-          class="action-btn px-3 py-2 xl:px-4 xl:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 font-semibold text-xs sm:text-sm xl:text-base border border-amber-400/25 flex items-center gap-1.5"
+          class="action-btn px-2.5 sm:px-3 xl:px-4 py-1.5 sm:py-2 xl:py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-100 font-semibold text-xs sm:text-sm xl:text-base border border-amber-400/25 flex items-center gap-1.5 whitespace-nowrap"
           title="전체화면 전환">
           <span>🖥️</span><span class="hidden sm:inline">전체화면</span>
         </button>
 
-        <button onclick="openSetupModal()"
-          class="action-btn px-3.5 py-2 xl:px-5 xl:py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-600 text-slate-950 font-extrabold text-xs sm:text-sm xl:text-base shadow-lg shadow-amber-500/25 hover:brightness-110 flex items-center gap-1.5">
-          <span>⚙️</span><span>옵션 / 특수 칸 설정</span>
+        <button id="btn-open-setup" type="button" onclick="openSetupModal()" aria-label="옵션 / 특수 칸 설정" title="옵션 / 특수 칸 설정"
+          class="action-btn w-9 h-9 xl:w-11 xl:h-11 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-600 text-slate-950 shadow-lg shadow-amber-500/25 hover:brightness-110 flex items-center justify-center flex-shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="w-5 h-5 xl:w-6 xl:h-6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+          </svg>
         </button>
       </div>
     </header>
 
     <!-- Main Content Grid (Left: Controls & Teams / Right: Wide 17:12 Rectangular Board) -->
-    <main class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 xl:gap-5 items-stretch">
+    <main class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 xl:gap-5 items-stretch">
 
       <!-- Left Column: Computer Yut, Teams & Special Legend -->
-      <section class="lg:col-span-3 order-2 lg:order-1 flex flex-col gap-3 lg:h-full lg:overflow-y-auto pr-0.5">
+      <section class="lg:col-span-3 order-2 lg:order-1 flex flex-col gap-2 xl:gap-3 lg:h-full lg:overflow-y-auto pr-0.5">
 
-        <!-- Status Header Card -->
-        <div class="lacquer-card rounded-2xl p-3.5 xl:p-4 border-amber-400/35 flex-shrink-0">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="font-trad text-xl xl:text-2xl text-amber-200 flex items-center gap-1.5">
+        <!-- Status Header Card (display toggle in options modal; hidden by default) -->
+        <div id="team-status-card" class="lacquer-card rounded-2xl p-2.5 xl:p-3.5 border-amber-400/35 flex-shrink-0 hidden">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <h2 class="font-trad text-base xl:text-2xl text-amber-200 flex items-center gap-1.5">
               <span>🏮</span> 팀별 대기석 &amp; 현황
             </h2>
             <button type="button" id="mode-status-badge" onclick="openSetupModal()" title="클릭하여 윷 던지기 모드 변경"
-              class="cursor-pointer text-[11px] xl:text-xs px-2.5 py-1 rounded-full bg-amber-400/15 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 transition font-semibold">
+              class="cursor-pointer text-[10px] xl:text-xs px-2 py-0.5 rounded-full bg-amber-400/15 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 transition font-semibold whitespace-nowrap">
               🪵 컴퓨터 윷 (Space)
             </button>
           </div>
-          <p id="mode-helper-text" class="text-xs xl:text-sm text-slate-300 mt-1">
+          <p id="mode-helper-text" class="text-[11px] xl:text-sm text-slate-300 mt-1">
             스페이스바/엔터로 윷을 던지고, 말을 클릭해 원하는 칸으로 옮기세요.
           </p>
         </div>
 
         <!-- Computer Yut Throw Panel (Shown only in 'digital' mode) -->
-        <div id="computer-yut-panel" class="lacquer-card rounded-2xl p-3.5 xl:p-4 border-amber-400/45 flex-shrink-0">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="font-trad text-lg xl:text-xl text-amber-200 flex items-center gap-1.5">
+        <div id="computer-yut-panel" class="lacquer-card rounded-2xl p-2 xl:p-3.5 border-amber-400/45 flex-shrink-0">
+          <div class="flex items-center justify-between gap-1.5 mb-1.5">
+            <h3 class="font-trad text-base xl:text-xl text-amber-200 flex items-center gap-1.5 whitespace-nowrap">
               <span>🪵</span> 컴퓨터 윷 던지기
             </h3>
-            <span class="text-[11px] px-2 py-0.5 rounded-md bg-white/10 text-amber-100 border border-amber-300/25 font-mono">
+            <span class="hidden xl:inline-block text-[11px] px-2 py-0.5 rounded-md bg-white/10 text-amber-100 border border-amber-300/25 font-mono">
               Space / Enter
             </span>
           </div>
 
-          <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 flex items-center justify-between gap-3 mb-2.5">
-            <div id="mini-yut-sticks" class="flex items-center gap-1.5 pl-1">
+          <div class="rounded-xl bg-black/40 border border-white/10 p-2 flex items-center justify-between gap-2 mb-2">
+            <div id="mini-yut-sticks" class="flex items-center gap-1 pl-0.5">
               <!-- Dynamically rendered 4 mini sticks -->
             </div>
             <div class="text-right flex-1 min-w-0">
-              <div id="mini-yut-result" class="font-trad text-2xl xl:text-3xl text-amber-300 leading-none">준비 완료</div>
-              <div id="mini-yut-sub" class="text-[11px] xl:text-xs text-slate-300 mt-1 truncate">스페이스바를 눌러 던지세요</div>
+              <div id="mini-yut-result" class="font-trad text-xl xl:text-3xl text-amber-300 leading-none">준비 완료</div>
+              <div id="mini-yut-sub" class="text-[10px] xl:text-xs text-slate-300 mt-0.5 truncate">스페이스바를 눌러 던지세요</div>
             </div>
           </div>
 
           <button id="btn-throw-yut" type="button" onclick="throwComputerYut()"
-            class="action-btn w-full py-2.5 xl:py-3 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 text-slate-950 font-extrabold text-sm xl:text-base shadow-lg shadow-amber-500/25 hover:brightness-110 disabled:opacity-60 flex items-center justify-center gap-2">
+            class="action-btn w-full py-2 xl:py-3 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-500 to-amber-600 text-slate-950 font-extrabold text-sm xl:text-base shadow-lg shadow-amber-500/25 hover:brightness-110 disabled:opacity-60 flex items-center justify-center gap-2">
             <span>🎲</span><span>윷 던지기 (Space)</span>
           </button>
 
-          <div id="pending-yut-area" class="mt-2.5 rounded-xl bg-black/35 border border-amber-400/30 p-2.5">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-[11px] xl:text-xs font-bold text-amber-200 whitespace-nowrap">⏳ 남은 윷 (클릭해 선택)</span>
+          <div id="pending-yut-area" class="mt-2 rounded-xl bg-black/35 border border-amber-400/30 p-2">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[10px] xl:text-xs font-bold text-amber-200 whitespace-nowrap">⏳ 남은 윷 (클릭해 선택)</span>
               <span id="pending-yut-status" class="text-[10px] xl:text-[11px] text-amber-100/70 text-right"></span>
             </div>
-            <div id="pending-yut-chips" class="flex flex-wrap items-center gap-1.5 min-h-[30px]"></div>
+            <div id="pending-yut-chips" class="flex flex-wrap items-center gap-1.5 min-h-[26px]"></div>
           </div>
 
-          <div id="yut-history-bar" class="flex items-center gap-1.5 mt-2 overflow-x-auto text-[11px] text-slate-400 min-h-[22px]">
+          <div id="yut-history-bar" class="flex items-center gap-1.5 mt-1.5 overflow-x-auto text-[10px] xl:text-[11px] text-slate-400 min-h-[20px]">
             <span class="flex-shrink-0">최근:</span>
             <span class="text-slate-500">아직 던지지 않음</span>
           </div>
         </div>
 
         <!-- Teams Container -->
-        <div id="teams-container" class="grid grid-cols-2 lg:grid-cols-1 gap-2.5">
+        <div id="teams-container" class="grid grid-cols-2 lg:grid-cols-1 gap-2 xl:gap-2.5">
           <!-- Dynamically rendered team panels -->
         </div>
 
         <!-- Special Event Spaces Quick Legend -->
-        <div class="lacquer-card rounded-2xl p-3.5 xl:p-4 border-amber-400/25 flex-shrink-0 mt-auto">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="font-trad text-lg xl:text-xl text-amber-200 flex items-center gap-1.5">
+        <div class="lacquer-card rounded-2xl p-2 xl:p-3.5 border-amber-400/25 flex-shrink-0 mt-auto">
+          <div class="flex items-center justify-between gap-1.5 mb-1">
+            <h3 class="font-trad text-sm xl:text-xl text-amber-200 flex items-center gap-1.5">
               <span>✨</span> 특수 이벤트 칸
             </h3>
             <button type="button" onclick="openSetupModal()"
-              class="text-[11px] xl:text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 transition font-semibold">
+              class="text-[10px] xl:text-xs px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 transition font-semibold whitespace-nowrap">
               위치 변경
             </button>
           </div>
-          <div id="special-legend-list" class="grid grid-cols-2 gap-2 text-xs">
+          <div id="special-legend-list" class="grid grid-cols-2 gap-1.5 text-[10px]">
             <!-- Dynamically rendered legend -->
           </div>
-          <p id="special-legend-hint" class="text-[10px] xl:text-[11px] text-amber-100/70 mt-2 leading-snug">
+          <p id="special-legend-hint" class="text-[9px] xl:text-[11px] text-amber-100/70 mt-1.5 leading-snug">
             💡 말판 위의 특수 칸 <b class="text-amber-200">배지나 아이콘을 드래그</b>해 다른 칸으로 옮길 수 있어요. 다른 특수 칸 위에 놓으면 서로 자리가 바뀝니다.
           </p>
         </div>
       </section>
 
       <!-- Right Column: Wide Rectangular Traditional Yutnori Board -->
-      <section class="lg:col-span-9 order-1 lg:order-2 flex flex-col items-center justify-center lg:h-full min-h-0">
-        <div class="board-outer-frame aspect-[17/12] w-full max-w-full lg:w-auto lg:max-w-full lg:h-[min(86vh,910px)] xl:h-[min(88vh,945px)]">
+      <section class="board-fit-col lg:col-span-9 order-1 lg:order-2 flex flex-col items-center justify-center lg:h-full min-h-0">
+        <div class="board-outer-frame board-frame-fit aspect-[17/12] w-full max-w-full">
           <div class="board-inner-hanji w-full h-full relative" id="board-stage">
             <!-- SVG Board Lines, Traditional Motifs, Special Spaces & Nodes -->
             <svg id="board-svg" viewBox="0 0 1360 960" class="w-full h-full block relative z-0"></svg>
@@ -638,6 +652,25 @@
           </div>
         </div>
 
+        <!-- Display Options (Team Status / Helper Card) -->
+        <div class="rounded-2xl bg-black/35 border border-amber-400/30 p-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <label for="setup-team-status-toggle" class="block text-sm xl:text-base font-bold text-amber-200 cursor-pointer">🏮 팀별 대기석 현황 표시</label>
+              <p class="text-xs text-slate-300 mt-0.5">
+                왼쪽 패널 맨 위의 <b class="text-amber-100">‘팀별 대기석 &amp; 현황’</b> 안내 카드(윷 던지기 방식 칩과 설명 문구)를 표시합니다. 기본값은 숨김이라, 켜지 않으면 그만큼 공간이 넓어져 팀별 대기석까지 한 화면에 더 여유 있게 들어갑니다.
+              </p>
+              <p class="text-[11px] xl:text-xs text-amber-100/75 mt-1.5">
+                💡 스페이스바/엔터로 윷을 던지고, 말을 클릭해 옮기세요. 컴퓨터 윷 모드에서는 윷 결과로 갈 수 있는 목적지 칸(밝게 표시)으로만 이동합니다.
+              </p>
+            </div>
+            <button type="button" id="setup-team-status-toggle" role="switch" aria-checked="false" aria-label="팀별 대기석 현황 표시" onclick="toggleSetupTeamStatus()"
+              class="shrink-0 relative w-12 h-7 rounded-full border transition-colors">
+              <span class="setup-toggle-knob absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+          </div>
+        </div>
+
         <!-- Special Event Spaces Position Selector -->
         <div class="rounded-2xl bg-black/35 border border-amber-400/30 p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -704,7 +737,7 @@
         </button>
         <button type="button" onclick="applyModeAndSpecialOnly()"
           class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-bold text-sm shadow-lg hover:brightness-110">
-          모드 · 특수 칸 바로 적용
+          옵션 · 특수 칸 바로 적용
         </button>
         <button type="button" onclick="applySetupAndStart()"
           class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-600 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/25 hover:brightness-110">
@@ -866,11 +899,21 @@
     /* =========================================================================
      * 2. APPLICATION STATE (Single Clean Declaration)
      * ========================================================================= */
+    // ‘팀별 대기석 & 현황’ 카드(설명 문구·모드 칩) 표시 여부 — 기본값 숨김, 옵션 모달에서 변경하며 localStorage에 저장
+    const SHOW_TEAM_STATUS_STORAGE_KEY = 'yut.showTeamStatus';
+    function readShowTeamStatusSetting() {
+      try { return localStorage.getItem(SHOW_TEAM_STATUS_STORAGE_KEY) === '1'; } catch (e) { return false; }
+    }
+    function writeShowTeamStatusSetting(value) {
+      try { localStorage.setItem(SHOW_TEAM_STATUS_STORAGE_KEY, value ? '1' : '0'); } catch (e) {}
+    }
+
     const config = {
       playMode: 'digital', // 'digital' (컴퓨터 윷 던지기) | 'real' (실제 윷 던지기)
       teamCount: 2,
       piecesPerTeam: 4,
       teamNames: ['청룡 팀', '주작 팀', '백호 팀', '현무 팀'],
+      showTeamStatus: readShowTeamStatusSetting(),
       specialPositions: {
         gyeongcheon: 7,
         heaven: 13,
@@ -908,6 +951,7 @@
       teamCount: 2,
       piecesPerTeam: 4,
       teamNames: ['청룡 팀', '주작 팀', '백호 팀', '현무 팀'],
+      showTeamStatus: false,
       specialPositions: {
         gyeongcheon: 7,
         heaven: 13,
@@ -1962,26 +2006,26 @@
 
         const finishedStars = Array.from({ length: team.pieces.length }, (_, idx) => {
           const done = idx < finishedCount;
-          return `<span class="text-sm xl:text-base ${done ? 'text-amber-300' : 'text-slate-600'}">${done ? '★' : '☆'}</span>`;
+          return `<span class="text-xs xl:text-base leading-none ${done ? 'text-amber-300' : 'text-slate-600'}">${done ? '★' : '☆'}</span>`;
         }).join('');
 
         return `
-          <div class="lacquer-card rounded-2xl p-3 xl:p-3.5 border-white/15">
-            <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="lacquer-card rounded-2xl p-2 xl:p-3.5 border-white/15">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background: ${team.preset.bgGrad};"></span>
-                <span class="font-bold text-sm xl:text-base text-amber-50 truncate">${team.name}</span>
+                <span class="w-3 h-3 xl:w-3.5 xl:h-3.5 rounded-full flex-shrink-0" style="background: ${team.preset.bgGrad};"></span>
+                <span class="font-bold text-[13px] xl:text-base text-amber-50 truncate">${team.name}</span>
               </div>
               <div class="flex items-center gap-1 flex-shrink-0" title="완주 현황 (${finishedCount}/${team.pieces.length})">
                 ${finishedStars}
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 bg-black/35 rounded-xl p-2 border border-white/10 min-h-[52px]">
+            <div class="flex flex-wrap items-center gap-1.5 bg-black/35 rounded-xl p-1.5 border border-white/10 min-h-[46px]">
               ${waitButtonsHtml}
             </div>
 
-            <div class="flex items-center justify-between text-[11px] xl:text-xs text-slate-300 mt-1.5 px-0.5">
+            <div class="flex items-center justify-between text-[10px] xl:text-xs text-slate-300 mt-1 px-0.5">
               <span>대기 ${waitingPieces.length} · 말판 ${boardCount}</span>
               <span class="font-bold text-emerald-300">완주 ${finishedCount}/${team.pieces.length}</span>
             </div>
@@ -1995,24 +2039,24 @@
       const hint = document.getElementById('special-legend-hint');
       if (hint) {
         if (isSpecialEditAllowed()) {
-          hint.innerHTML = `💡 말판 위의 특수 칸 <b class="text-amber-200">배지나 아이콘을 드래그</b>해 다른 칸으로 옮길 수 있어요. 다른 특수 칸 위에 놓으면 서로 자리가 바뀝니다. <span class="text-amber-200/90">(게임 시작 전에만 이동 가능)</span>`;
+          hint.innerHTML = `💡 말판 위의 특수 칸 <b class="text-amber-200">배지나 아이콘을 드래그</b>해 다른 칸으로 옮길 수 있어요 (게임 시작 전에만 가능).`;
         } else {
-          hint.innerHTML = `🔒 게임 진행 중에는 특수 칸 이동이 잠겼습니다. 모든 말이 대기석으로 돌아가는 새 판에서 다시 옮길 수 있어요.`;
+          hint.innerHTML = `🔒 게임 진행 중에는 특수 칸 이동이 잠겼습니다. 새 판에서 다시 옮길 수 있어요.`;
         }
       }
       if (!container) return;
       container.innerHTML = SPECIAL_SPACES.map(sp => {
         const assignedId = config.specialPositions[sp.key];
         const posLabel = (assignedId !== null && assignedId !== undefined && assignedId !== -1)
-          ? `${assignedId}번 칸`
+          ? `${assignedId}번`
           : '미배치';
         return `
-          <div class="rounded-xl bg-black/35 border border-white/10 p-2 flex flex-col gap-0.5">
-            <div class="flex items-center justify-between gap-1">
-              <span class="font-bold text-amber-100 truncate">${sp.icon} ${sp.name}</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-300 flex-shrink-0">${posLabel}</span>
+          <div class="rounded-lg bg-black/35 border border-white/10 px-1.5 py-1 flex flex-col gap-0.5 min-w-0">
+            <div class="flex items-center justify-between gap-1 min-w-0">
+              <span class="font-bold text-[10px] xl:text-sm text-amber-100 truncate">${sp.icon} ${sp.name}</span>
+              <span class="text-[9px] xl:text-[10px] px-1 py-px rounded bg-white/10 text-slate-300 flex-shrink-0 leading-tight">${posLabel}</span>
             </div>
-            <div class="text-[11px] font-semibold" style="color: ${sp.accent};">${sp.effect}</div>
+            <div class="text-[9px] xl:text-[11px] font-semibold leading-tight truncate" style="color: ${sp.accent};">${sp.effect}</div>
           </div>
         `;
       }).join('');
@@ -2025,7 +2069,7 @@
         ? 'bg-amber-300 text-slate-950 border-amber-100 shadow-lg shadow-amber-500/30'
         : `${t.badgeCls || 'bg-white/10 text-amber-100 border-white/20'} hover:brightness-125`;
       return `<button type="button" onclick="selectPendingThrow(${t.id})" data-throw-id="${t.id}" data-throw-name="${t.name}"
-        class="pending-yut-chip ${isSel ? 'is-selected' : ''} px-2.5 py-1 rounded-lg border font-bold text-xs xl:text-sm whitespace-nowrap transition ${baseCls}"
+        class="pending-yut-chip ${isSel ? 'is-selected' : ''} px-2 py-0.5 xl:py-1 rounded-lg border font-bold text-[11px] xl:text-sm whitespace-nowrap transition ${baseCls}"
         title="${isSel ? '현재 선택된 윷 — 이 윷으로 이동합니다' : '클릭해 이 윷을 사용할 윷으로 선택'}">
         ${isSel ? '▶ ' : ''}${t.name} · ${stepLabel}${t.isBonus ? ' ✨' : ''}
       </button>`;
@@ -2457,12 +2501,30 @@
         teamCount: config.teamCount,
         piecesPerTeam: config.piecesPerTeam,
         teamNames: [...config.teamNames],
+        showTeamStatus: !!config.showTeamStatus,
         specialPositions: { ...config.specialPositions }
       };
       renderSetupModalControls();
       const modal = document.getElementById('setup-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+    }
+
+    function toggleSetupTeamStatus() {
+      tempSetup.showTeamStatus = !tempSetup.showTeamStatus;
+      playSound('select');
+      renderSetupModalControls();
+    }
+
+    function setShowTeamStatus(value) {
+      config.showTeamStatus = !!value;
+      writeShowTeamStatusSetting(config.showTeamStatus);
+      applyTeamStatusCardVisibility();
+    }
+
+    function applyTeamStatusCardVisibility() {
+      const card = document.getElementById('team-status-card');
+      if (card) card.classList.toggle('hidden', !config.showTeamStatus);
     }
 
     function closeSetupModal() {
@@ -2542,6 +2604,17 @@
         }`;
       });
 
+      const statusToggle = document.getElementById('setup-team-status-toggle');
+      if (statusToggle) {
+        const on = !!tempSetup.showTeamStatus;
+        statusToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+        statusToggle.className = `shrink-0 relative w-12 h-7 rounded-full border transition-colors ${
+          on ? 'bg-amber-400 border-amber-200' : 'bg-black/50 border-white/20'
+        }`;
+        const knob = statusToggle.querySelector('.setup-toggle-knob');
+        if (knob) knob.style.transform = on ? 'translateX(20px)' : 'translateX(0)';
+      }
+
       const spContainer = document.getElementById('setup-special-spaces');
       if (spContainer) {
         const selectableNodes = BOARD_NODES.filter(n => n.id !== 0);
@@ -2613,6 +2686,7 @@
         yutThrowCredits = 0;
       }
       if (isSpecialEditAllowed()) config.specialPositions = { ...tempSetup.specialPositions };
+      setShowTeamStatus(tempSetup.showTeamStatus);
       closeSetupModal();
       playSound('stack');
       renderBoardSVG();
@@ -2625,6 +2699,7 @@
       config.piecesPerTeam = tempSetup.piecesPerTeam;
       config.teamNames = tempSetup.teamNames.map((n, i) => (n && n.trim()) ? n.trim() : TEAM_PRESETS[i].defaultName);
       config.specialPositions = { ...tempSetup.specialPositions };
+      setShowTeamStatus(tempSetup.showTeamStatus);
       lastYutResult = null;
       yutHistory = [];
       closeSetupModal();
@@ -2661,7 +2736,7 @@
     function buildYutStickHTML(isFlat, isBackdoStick, size = 'large', rolling = false) {
       const sizeCls = size === 'large'
         ? 'w-12 h-36 xl:w-14 xl:h-44'
-        : 'w-4 h-12 xl:w-5 xl:h-14';
+        : 'w-3.5 h-10 xl:w-5 xl:h-14';
       const faceCls = isFlat ? 'yut-stick-flat' : 'yut-stick-round';
       const animCls = rolling ? 'yut-rolling' : 'yut-landed';
 
@@ -2816,6 +2891,7 @@
 
       const isDigital = config.playMode === 'digital';
 
+      applyTeamStatusCardVisibility();
       if (panel) panel.classList.toggle('hidden', !isDigital);
       if (!isDigital) hideYutOverlay();
 
@@ -2842,7 +2918,7 @@
 
       if (pendingChipsEl && pendingStatusEl) {
         if (pendingThrows.length === 0) {
-          pendingChipsEl.innerHTML = `<span class="text-[11px] text-slate-400 italic">던진 윷이 없습니다 — 윷을 던지면 여기에 남은 윷이 쌓입니다</span>`;
+          pendingChipsEl.innerHTML = `<span class="text-[10px] text-slate-400 italic">던진 윷이 없습니다 — 윷을 던지면 여기에 남은 윷이 쌓입니다</span>`;
           pendingStatusEl.textContent = '윷을 던져 주세요';
         } else {
           const activeThrow = getActiveThrow();
@@ -2850,7 +2926,7 @@
           const chipsHtml = pendingThrows.map(t => buildPendingChipHTML(t)).join('');
           const discardHtml = noLegal
             ? `<button type="button" onclick="discardSelectedThrow()" data-action="discard-throw"
-                 class="px-2.5 py-1 rounded-lg border border-rose-400/60 bg-rose-500/25 hover:bg-rose-500/40 text-rose-100 font-bold text-xs xl:text-sm whitespace-nowrap transition"
+                 class="px-2 py-0.5 xl:py-1 rounded-lg border border-rose-400/60 bg-rose-500/25 hover:bg-rose-500/40 text-rose-100 font-bold text-[11px] xl:text-sm whitespace-nowrap transition"
                  title="지금은 이 윷으로 옮길 수 있는 말이 없어 버립니다">🗑 이 윷 버리기</button>`
             : '';
           pendingChipsEl.innerHTML = chipsHtml + discardHtml;
