@@ -382,6 +382,76 @@
       animation: yutLandPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    /* Special Space Auto-Move FX: square glow ring + piece pulse + landing pop */
+    @keyframes specialRingExpand {
+      0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+      20%  { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
+      65%  { opacity: 0.85; transform: translate(-50%, -50%) scale(1.28); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+    }
+
+    .special-fx-ring {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 25;
+      border: 4px solid #fde047;
+      box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.35), 0 0 34px 10px rgba(250, 204, 21, 0.7);
+      animation: specialRingExpand 0.95s ease-out infinite;
+    }
+
+    @keyframes pieceGlowPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      25%      { transform: translate(-50%, -64%) scale(1.3); }
+      55%      { transform: translate(-50%, -50%) scale(1.08); }
+      80%      { transform: translate(-50%, -60%) scale(1.24); }
+    }
+
+    .board-piece-token.piece-fx-pulse {
+      animation: pieceGlowPulse 0.45s ease-in-out 2;
+      z-index: 33;
+      border-color: #fde047;
+      box-shadow: 0 0 0 5px rgba(253, 224, 71, 0.95), 0 0 30px 8px rgba(250, 204, 21, 0.9), 0 8px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    @keyframes pieceLandPop {
+      0%   { transform: translate(-50%, -62%) scale(1.3); }
+      45%  { transform: translate(-50%, -50%) scale(0.9); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .board-piece-token.piece-fx-pop {
+      animation: pieceLandPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 1;
+      z-index: 33;
+      border-color: #bae6fd;
+      box-shadow: 0 0 0 5px rgba(125, 211, 252, 0.95), 0 0 28px 6px rgba(56, 189, 248, 0.9), 0 8px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    @keyframes nodeFxGlow {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.7), 0 0 16px rgba(250, 204, 21, 0.55); }
+      50%      { box-shadow: 0 0 0 7px rgba(253, 224, 71, 0.95), 0 0 34px rgba(250, 204, 21, 0.95); }
+    }
+
+    .board-node-hit.node-fx-glow {
+      background: rgba(253, 224, 71, 0.24);
+      animation: nodeFxGlow 0.55s ease-in-out infinite;
+    }
+
+    .board-node-hit.node-fx-pop {
+      background: rgba(125, 211, 252, 0.3);
+      animation: nodeFxGlow 0.5s ease-in-out 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .special-fx-ring { animation: none; opacity: 0.85; }
+      .board-piece-token.piece-fx-pulse,
+      .board-piece-token.piece-fx-pop,
+      .board-node-hit.node-fx-glow,
+      .board-node-hit.node-fx-pop { animation: none !important; }
+      .board-piece-token.piece-fx-pulse { transform: translate(-50%, -58%) scale(1.18); }
+    }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); border-radius: 99px; }
@@ -831,7 +901,8 @@
         bgFill: '#e0f2fe',
         badgeBg: '#0369a1',
         accent: '#38bdf8',
-        defaultNodeId: 7
+        defaultNodeId: 7,
+        moveSteps: null // 이동 명령 없음(한번 쉬기)
       },
       {
         key: 'heaven',
@@ -842,7 +913,8 @@
         bgFill: '#fef3c7',
         badgeBg: '#b45309',
         accent: '#facc15',
-        defaultNodeId: 13
+        defaultNodeId: 13,
+        moveSteps: 3 // 앞으로 3칸 자동 이동
       },
       {
         key: 'underworld',
@@ -853,7 +925,8 @@
         bgFill: '#fee2e2',
         badgeBg: '#7f1d1d',
         accent: '#f87171',
-        defaultNodeId: 17
+        defaultNodeId: 17,
+        moveSteps: -1 // 뒤로 1칸 자동 이동
       },
       {
         key: 'wolmyeong',
@@ -864,7 +937,8 @@
         bgFill: '#d1fae5',
         badgeBg: '#047857',
         accent: '#34d399',
-        defaultNodeId: 22
+        defaultNodeId: 22,
+        moveSteps: 2 // 앞으로 2칸 자동 이동
       }
     ];
 
@@ -949,6 +1023,17 @@
     // Extra throws granted by 윷/모 (bonus) that have not been used yet
     let yutThrowCredits = 0;
 
+    // Special-space auto-move state
+    const SPECIAL_AUTO_MOVE_DELAY_MS = 800;   // 특수 칸 도착 연출(배너·발광) 뒤 자동 이동까지 대기
+    const SPECIAL_AUTO_MOVE_FX_MS = 1050;     // 특수 칸 도착 발광/펄스 연출 지속
+    const SPECIAL_LAND_FX_MS = 650;           // 자동 이동 뒤 착지 펄스 연출 지속
+    const MAX_SPECIAL_AUTO_CHAIN = 3;         // 한 번의 수동 이동에서 연쇄 자동 이동 최대 횟수
+    let autoMovePending = null; // { teamId, pieceIds, fromNodeId, chainIndex }
+    let autoMoveTimer = null;
+    let fxState = null;         // { nodeId, teamId, mode: 'arrive' | 'land' }
+    let fxClearTimer = null;
+    let fxRingEl = null;
+
     // Setup modal temporary values
     let tempSetup = {
       playMode: 'digital',
@@ -968,6 +1053,17 @@
      * 3. WEB AUDIO SYNTHESIZED TRADITIONAL SOUND EFFECTS
      * ========================================================================= */
     let sharedAudioCtx = null;
+    let yutNoiseBuffer = null;
+
+    function getYutNoiseBuffer(ctx) {
+      if (yutNoiseBuffer && yutNoiseBuffer.sampleRate === ctx.sampleRate) return yutNoiseBuffer;
+      const len = Math.max(1, Math.floor(ctx.sampleRate * 0.5));
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      yutNoiseBuffer = buf;
+      return buf;
+    }
 
     function getAudioCtx() {
       if (!soundEnabled) return null;
@@ -1032,21 +1128,119 @@
     function playYutWoodClack() {
       const ctx = getAudioCtx();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const times = [0, 0.08, 0.17, 0.27, 0.39, 0.51];
-      times.forEach((t, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(250 + (idx % 3) * 85 + Math.random() * 40, now + t);
-        osc.frequency.exponentialRampToValueAtTime(95, now + t + 0.065);
-        gain.gain.setValueAtTime(0.18, now + t);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + t + 0.07);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + t);
-        osc.stop(now + t + 0.075);
+      const now = ctx.currentTime + 0.02;
+
+      // Master chain: gentle compression so the many short transients sound warm, never harsh
+      const master = ctx.createGain();
+      master.gain.value = 0.85;
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -20;
+        comp.knee.value = 18;
+        comp.ratio.value = 3;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.12;
+        master.connect(comp);
+        comp.connect(ctx.destination);
+      } else {
+        master.connect(ctx.destination);
+      }
+
+      const noiseBuf = getYutNoiseBuffer(ctx);
+
+      // One warm wooden clack: band-passed wood noise + short low-mid body resonance
+      const hit = (t, opts) => {
+        const pitch = opts.pitch;       // relative pitch ~0.8–1.25
+        const strength = opts.strength; // ~0.4–1
+        const bright = opts.bright;     // ~0.6–1.2
+
+        // 1) Wood body: triangle + sine quickly decaying (~35–55ms)
+        const body = ctx.createOscillator();
+        const bodyGain = ctx.createGain();
+        body.type = 'triangle';
+        const f0 = (185 + 70 * pitch) * (0.92 + Math.random() * 0.16);
+        body.frequency.setValueAtTime(f0, t);
+        body.frequency.exponentialRampToValueAtTime(f0 * 0.52, t + 0.05);
+        bodyGain.gain.setValueAtTime(0.0001, t);
+        bodyGain.gain.linearRampToValueAtTime(0.11 * strength, t + 0.004);
+        bodyGain.gain.exponentialRampToValueAtTime(0.0006, t + 0.055);
+        body.connect(bodyGain);
+        bodyGain.connect(master);
+        body.start(t);
+        body.stop(t + 0.07);
+
+        const low = ctx.createOscillator();
+        const lowGain = ctx.createGain();
+        low.type = 'sine';
+        const fLow = 110 + 45 * pitch;
+        low.frequency.setValueAtTime(fLow, t);
+        low.frequency.exponentialRampToValueAtTime(fLow * 0.72, t + 0.06);
+        lowGain.gain.setValueAtTime(0.0001, t);
+        lowGain.gain.linearRampToValueAtTime(0.05 * strength, t + 0.005);
+        lowGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.06);
+        low.connect(lowGain);
+        lowGain.connect(master);
+        low.start(t);
+        low.stop(t + 0.075);
+
+        // 2) Dry clack of wood on wood: band-passed noise burst
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime((1900 + 900 * pitch) * bright, t);
+        bp.frequency.exponentialRampToValueAtTime((1200 + 500 * pitch) * bright, t + 0.03);
+        bp.Q.value = 1.5;
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.0001, t);
+        nGain.gain.linearRampToValueAtTime(0.13 * strength, t + 0.002);
+        nGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.032);
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(master);
+        noise.start(t, Math.random() * 0.2, 0.05);
+
+        // 3) Tiny high snap for a crisp attack (kept very soft so it is not harsh)
+        const snap = ctx.createBufferSource();
+        snap.buffer = noiseBuf;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 4200;
+        const sGain = ctx.createGain();
+        sGain.gain.setValueAtTime(0.0001, t);
+        sGain.gain.linearRampToValueAtTime(0.035 * strength * bright, t + 0.0015);
+        sGain.gain.exponentialRampToValueAtTime(0.0004, t + 0.012);
+        snap.connect(hp);
+        hp.connect(sGain);
+        sGain.connect(master);
+        snap.start(t, Math.random() * 0.3, 0.02);
+      };
+
+      // Irregular tumbling rhythm of the four sticks: 5 jittered clacks over ~0.45s
+      const baseTimes = [0, 0.082, 0.16, 0.262, 0.365];
+      baseTimes.forEach((bt, i) => {
+        const t = Math.max(now, now + bt + (Math.random() - 0.5) * 0.026);
+        const strength = (i === 0 ? 0.95 : 0.68 + Math.random() * 0.3) * (i === baseTimes.length - 1 ? 0.82 : 1);
+        const pitch = 0.82 + Math.random() * 0.42;
+        const bright = 0.8 + Math.random() * 0.35;
+        hit(t, { pitch, strength, bright });
       });
+
+      // Light settling 'tok' as the sticks come to rest, with a soft low thump
+      const restAt = now + 0.48 + Math.random() * 0.03;
+      hit(restAt, { pitch: 0.76, strength: 0.5, bright: 0.72 });
+      const thump = ctx.createOscillator();
+      const thumpGain = ctx.createGain();
+      thump.type = 'sine';
+      thump.frequency.setValueAtTime(140, restAt);
+      thump.frequency.exponentialRampToValueAtTime(85, restAt + 0.09);
+      thumpGain.gain.setValueAtTime(0.0001, restAt);
+      thumpGain.gain.linearRampToValueAtTime(0.06, restAt + 0.006);
+      thumpGain.gain.exponentialRampToValueAtTime(0.0006, restAt + 0.1);
+      thump.connect(thumpGain);
+      thumpGain.connect(master);
+      thump.start(restAt);
+      thump.stop(restAt + 0.12);
     }
 
     function toggleSound() {
@@ -1154,6 +1348,73 @@
       return null;
     }
 
+    /* 특수 칸의 자동 이동 명령 칸 수 (앞으로 +N, 뒤로 -N, 없으면 null) */
+    function getSpecialMoveSteps(sp) {
+      if (!sp) return null;
+      return (typeof sp.moveSteps === 'number') ? sp.moveSteps : null;
+    }
+
+    function formatSpecialMoveText(steps) {
+      if (typeof steps !== 'number') return '';
+      if (steps > 0) return `▶ 앞으로 ${steps}칸!`;
+      return `↩️ 뒤로 ${Math.abs(steps)}칸!`;
+    }
+
+    /* ---------------------------------------------------------------
+     * Special-space FX: glow ring on the square + pulse/pop on the piece
+     * --------------------------------------------------------------- */
+    function clearBoardFx() {
+      if (fxClearTimer) {
+        clearTimeout(fxClearTimer);
+        fxClearTimer = null;
+      }
+      fxState = null;
+      if (fxRingEl && fxRingEl.parentNode) fxRingEl.parentNode.removeChild(fxRingEl);
+      fxRingEl = null;
+    }
+
+    function showBoardFx(nodeId, teamId, mode) {
+      const node = BOARD_NODES[nodeId];
+      if (!node) return;
+      if (fxClearTimer) {
+        clearTimeout(fxClearTimer);
+        fxClearTimer = null;
+      }
+      if (fxRingEl && fxRingEl.parentNode) fxRingEl.parentNode.removeChild(fxRingEl);
+      fxRingEl = null;
+      fxState = { nodeId: Number(nodeId), teamId: teamId, mode: mode };
+
+      if (mode === 'arrive') {
+        const stage = document.getElementById('board-stage');
+        if (stage) {
+          const ring = document.createElement('div');
+          const wPct = 19;
+          const hPct = wPct * (BOARD_W / BOARD_H);
+          const sp = getSpecialSpaceAtNode(nodeId);
+          ring.className = 'special-fx-ring';
+          ring.style.left = `${(node.x / BOARD_W) * 100}%`;
+          ring.style.top = `${(node.y / BOARD_H) * 100}%`;
+          ring.style.width = `${wPct}%`;
+          ring.style.height = `${hPct}%`;
+          if (sp) {
+            ring.style.borderColor = sp.accent;
+            ring.style.boxShadow = `0 0 0 6px rgba(250, 204, 21, 0.35), 0 0 34px 10px ${sp.accent}`;
+          }
+          stage.appendChild(ring);
+          fxRingEl = ring;
+        }
+      }
+
+      renderNodeTargets();
+      renderPiecesOnBoard();
+      fxClearTimer = setTimeout(() => {
+        fxClearTimer = null;
+        clearBoardFx();
+        renderNodeTargets();
+        renderPiecesOnBoard();
+      }, mode === 'arrive' ? SPECIAL_AUTO_MOVE_FX_MS : SPECIAL_LAND_FX_MS);
+    }
+
     function getNodeDisplayName(nodeId) {
       const special = getSpecialSpaceAtNode(nodeId);
       const node = BOARD_NODES[nodeId];
@@ -1195,6 +1456,8 @@
     }
 
     function initGame() {
+      cancelAutoMove();
+      clearBoardFx();
       historyStack = [];
       state.teams = [];
       state.selection = null;
@@ -1243,6 +1506,9 @@
     }
 
     function undoAction() {
+      // 자동 이동 연출 중이거나 대기 중이라도 되돌리기하면 예약된 자동 이동을 취소
+      cancelAutoMove();
+      clearBoardFx();
       if (historyStack.length === 0) return;
       playSound('select');
       const prev = JSON.parse(historyStack.pop());
@@ -1467,6 +1733,7 @@
     }
 
     function selectWaitingPiece(teamId, pieceId) {
+      if (isAutoMoveBusy()) return;
       if (
         state.selection &&
         state.selection.type === 'waiting' &&
@@ -1483,6 +1750,7 @@
 
     function handleBoardPieceClick(teamId, nodeId, event) {
       if (event) event.stopPropagation();
+      if (isAutoMoveBusy()) return;
 
       // If another piece is already selected, clicking a piece on another node moves to that node (stack or capture)
       if (state.selection) {
@@ -1527,6 +1795,7 @@
         suppressNodeClickAfterDrag = false;
         return;
       }
+      if (isAutoMoveBusy()) return;
       if (!state.selection) return;
       if (state.selection.type === 'board' && state.selection.nodeId === targetNodeId) {
         clearSelection();
@@ -1551,33 +1820,13 @@
       moveSelectedToNode(targetNodeId);
     }
 
-    function moveSelectedToNode(targetNodeId) {
-      const movingPieces = getSelectedPieces();
-      if (movingPieces.length === 0) return;
-
-      // 컴퓨터 윷 모드: 활성 윷 결과로 도달할 수 있는 목적지인지 검증
-      const isDigital = config.playMode === 'digital';
-      let activeThrow = null;
-      let digitalPrevNodeId = null;
-      if (isDigital) {
-        activeThrow = getActiveThrow();
-        if (!activeThrow) {
-          showGameToast('먼저 윷을 던져 주세요 (Space)');
-          return;
-        }
-        const piece = movingPieces[movingPieces.length - 1];
-        const target = getMoveTargets(piece, activeThrow.steps);
-        if (!target || target.type !== 'node' || target.nodeId !== targetNodeId) {
-          showGameToast(getInvalidTargetMessage(activeThrow));
-          return;
-        }
-        digitalPrevNodeId = target.prevNodeId;
-      }
-
-      const team = state.teams[state.selection.teamId];
-      const fromWasWaiting = state.selection.type === 'waiting';
-      const fromNodeId = fromWasWaiting ? 0 : state.selection.nodeId;
-      saveHistorySnapshot();
+    /* ---------------------------------------------------------------
+     * Piece landing (stack / capture / move) — shared by manual & auto moves
+     * --------------------------------------------------------------- */
+    function applyPiecesLanding(team, movingPieces, targetNodeId, prevNodeId, opts) {
+      const options = opts || {};
+      const isDigital = !!options.isDigital;
+      const arrivedByBackdo = !!options.arrivedByBackdo;
 
       // Check friendly pieces already on target node (업기)
       const friendlyOnTarget = team.pieces.filter(
@@ -1603,51 +1852,131 @@
       // Move selected pieces
       if (targetNodeId === 0) {
         // 0번(출발/도착): 업힌 말 중 하나라도 출발을 거쳤으면 스택 전체를 복귀한 말로 처리
-        const anyLeftStart = movingPieces.some(p => p.hasLeftStart === true) || friendlyOnTarget.some(p => p.hasLeftStart === true);
-        const prevForZero = isDigital ? digitalPrevNodeId : (fromWasWaiting ? null : fromNodeId);
         if (isDigital) {
           // 컴퓨터 윷: 정방향(도~모)으로 0번에 도착 → 판을 한 바퀴 돌아 복귀한 말(완주 가능)
           // 빽도로 0번에 돌아온 경우 → 아직 출발 전(막 출발 직후) 상태로 처리
-          const arrivedByBackdo = !!(activeThrow && activeThrow.steps === -1);
           movingPieces.forEach(p => {
             p.status = 'board';
             p.nodeId = 0;
             p.hasLeftStart = arrivedByBackdo ? false : true;
-            p.prevNodeId = prevForZero;
+            p.prevNodeId = prevNodeId;
           });
         } else {
+          const anyLeftStart = movingPieces.some(p => p.hasLeftStart === true) || friendlyOnTarget.some(p => p.hasLeftStart === true);
           movingPieces.forEach(p => {
             p.status = 'board';
             p.nodeId = 0;
             p.hasLeftStart = anyLeftStart;
-            p.prevNodeId = prevForZero;
+            p.prevNodeId = prevNodeId;
           });
           friendlyOnTarget.forEach(p => { p.hasLeftStart = anyLeftStart; });
         }
       } else {
-        const prevForBoard = isDigital ? digitalPrevNodeId : (fromWasWaiting ? 0 : fromNodeId);
         movingPieces.forEach(p => {
           p.status = 'board';
           p.nodeId = targetNodeId;
           p.hasLeftStart = true; // 0번을 떠나 다른 칸에 올라가면 출발한 말
-          p.prevNodeId = prevForBoard;
+          p.prevNodeId = prevNodeId;
         });
       }
 
-      const totalStacked = movingPieces.length + friendlyOnTarget.length;
+      return {
+        friendlyOnTarget: friendlyOnTarget,
+        capturedList: capturedList,
+        totalStacked: movingPieces.length + friendlyOnTarget.length
+      };
+    }
+
+    /* Finish pieces as goal (manual 완주 or special-space auto move reaching GOAL) */
+    function completePiecesGoal(team, movingPieces, reasonLabel) {
+      movingPieces.forEach(p => {
+        p.status = 'finished';
+        p.nodeId = null;
+        p.hasLeftStart = false;
+        p.prevNodeId = null;
+      });
+
+      const finishedCount = team.pieces.filter(p => p.status === 'finished').length;
+      const isWin = finishedCount === team.pieces.length;
+
+      if (isWin) {
+        state.winnerTeamId = team.id;
+        playSound('win');
+        spawnConfetti(180);
+        showEventBanner('최종 승리!', `${team.name} 모든 말 완주!`, '#eab308');
+        openVictoryModal(team);
+      } else {
+        playSound('goal');
+        spawnConfetti(70);
+        const msg = movingPieces.length > 1
+          ? `말 ${movingPieces.length}개 한 번에 완주!`
+          : `말 1개 완주! (${finishedCount}/${team.pieces.length})`;
+        const extra = reasonLabel ? ` · ${reasonLabel}` : '';
+        showEventBanner('완주!', `${team.name} ${msg}${extra}`, '#10b981');
+      }
+    }
+
+    function moveSelectedToNode(targetNodeId) {
+      if (isAutoMoveBusy()) {
+        showGameToast('특수 칸 자동 이동 중입니다…');
+        return;
+      }
+      const movingPieces = getSelectedPieces();
+      if (movingPieces.length === 0) return;
+
+      // 컴퓨터 윷 모드: 활성 윷 결과로 도달할 수 있는 목적지인지 검증
+      const isDigital = config.playMode === 'digital';
+      let activeThrow = null;
+      let digitalPrevNodeId = null;
+      if (isDigital) {
+        activeThrow = getActiveThrow();
+        if (!activeThrow) {
+          showGameToast('먼저 윷을 던져 주세요 (Space)');
+          return;
+        }
+        const piece = movingPieces[movingPieces.length - 1];
+        const target = getMoveTargets(piece, activeThrow.steps);
+        if (!target || target.type !== 'node' || target.nodeId !== targetNodeId) {
+          showGameToast(getInvalidTargetMessage(activeThrow));
+          return;
+        }
+        digitalPrevNodeId = target.prevNodeId;
+      }
+
+      const team = state.teams[state.selection.teamId];
+      const fromWasWaiting = state.selection.type === 'waiting';
+      const fromNodeId = fromWasWaiting ? 0 : state.selection.nodeId;
+      // 되돌리기 스냅샷은 수동 이동 시작 시점에 1회만 저장 (뒤따르는 특수 칸 자동 이동도 이 스냅샷 하나로 복구)
+      saveHistorySnapshot();
+
+      const prevForLanding = isDigital ? digitalPrevNodeId : (fromWasWaiting ? 0 : fromNodeId);
+      const arrivedByBackdo = !!(isDigital && activeThrow && activeThrow.steps === -1);
+      const landing = applyPiecesLanding(team, movingPieces, targetNodeId, prevForLanding, {
+        isDigital: isDigital,
+        arrivedByBackdo: arrivedByBackdo
+      });
+      const friendlyOnTarget = landing.friendlyOnTarget;
+      const capturedList = landing.capturedList;
+      const totalStacked = landing.totalStacked;
+
       const special = getSpecialSpaceAtNode(targetNodeId);
+      const specialSteps = getSpecialMoveSteps(special);
+      const willAutoMove = specialSteps !== null;
 
       // Audio & Visual feedback
       if (capturedList.length > 0) {
         const capText = capturedList.map(c => `${c.teamName} ${c.count}개`).join(', ');
         playSound('capture');
-        const extra = special ? ` · ${special.icon} ${special.name}(${special.effect})` : '';
+        const extra = special ? ` · ${special.icon} ${special.name}(${willAutoMove ? formatSpecialMoveText(specialSteps) : special.effect})` : '';
         showEventBanner('잡았다!', `${team.name}이(가) ${capText} 잡았습니다!${extra}`, '#f43f5e');
         spawnConfetti(90);
       } else if (special) {
         playSound(special.key === 'underworld' || special.key === 'gyeongcheon' ? 'capture' : 'goal');
         const stackNote = friendlyOnTarget.length > 0 ? ` (×${totalStacked} 업기!)` : '';
-        showEventBanner(`${special.icon} ${special.name}!`, `${team.name} — ${special.effect}${stackNote}`, special.accent);
+        const sub = willAutoMove
+          ? `${formatSpecialMoveText(specialSteps)} 자동 이동!${stackNote}`
+          : `${team.name} — ${special.effect}${stackNote}`;
+        showEventBanner(`${special.icon} ${special.name}!`, sub, special.accent);
         spawnConfetti(special.key === 'underworld' ? 35 : 85);
       } else if (friendlyOnTarget.length > 0) {
         playSound('stack');
@@ -1657,7 +1986,19 @@
         playSound('move');
       }
 
+      // 특수 칸 도착 발광/펄스 연출
+      if (special) showBoardFx(targetNodeId, team.id, 'arrive');
+
       if (activeThrow) consumeThrow(activeThrow.id);
+
+      if (willAutoMove) {
+        // 잠시 효과를 보여 준 뒤 자동으로 명령한 칸 수만큼 이동
+        state.selection = null;
+        renderAll();
+        scheduleSpecialAutoMove(team.id, movingPieces.map(p => p.id), targetNodeId, 1);
+        return;
+      }
+
       if (isDigital && pendingThrows.length > 0) {
         // 남은 윷이 있으면 방금 옮긴 말을 계속 선택 상태로 유지해 다음 윷 목적지를 바로 보여 줌
         state.selection = { type: 'board', teamId: team.id, nodeId: targetNodeId };
@@ -1667,7 +2008,136 @@
       renderAll();
     }
 
+    /* ---------------------------------------------------------------
+     * Special-space auto move (효과 연출 뒤 명령대로 자동 이동)
+     *   - 황금천국: 앞으로 3칸 / 월명동: 앞으로 2칸 / 음부: 뒤로 1칸
+     *   - 경천섬(한번 쉬기)처럼 이동 명령이 없으면 자동 이동하지 않음
+     *   - 연쇄는 MAX_SPECIAL_AUTO_CHAIN 회까지만 허용
+     * --------------------------------------------------------------- */
+    function isAutoMoveBusy() {
+      return !!autoMovePending || autoMoveTimer !== null;
+    }
+
+    function cancelAutoMove() {
+      if (autoMoveTimer) {
+        clearTimeout(autoMoveTimer);
+        autoMoveTimer = null;
+      }
+      autoMovePending = null;
+    }
+
+    function scheduleSpecialAutoMove(teamId, pieceIds, fromNodeId, chainIndex) {
+      const sp = getSpecialSpaceAtNode(fromNodeId);
+      const steps = getSpecialMoveSteps(sp);
+      if (!sp || steps === null) {
+        finishSpecialAutoMove(teamId, fromNodeId);
+        return;
+      }
+      if (autoMoveTimer) {
+        clearTimeout(autoMoveTimer);
+        autoMoveTimer = null;
+      }
+      autoMovePending = { teamId: teamId, pieceIds: pieceIds.slice(), fromNodeId: Number(fromNodeId), chainIndex: chainIndex };
+      autoMoveTimer = setTimeout(() => {
+        autoMoveTimer = null;
+        performSpecialAutoMove(teamId, pieceIds, fromNodeId, chainIndex);
+      }, SPECIAL_AUTO_MOVE_DELAY_MS);
+    }
+
+    function finishSpecialAutoMove(teamId, finalNodeId) {
+      if (autoMoveTimer) {
+        clearTimeout(autoMoveTimer);
+        autoMoveTimer = null;
+      }
+      autoMovePending = null;
+      const isDigital = config.playMode === 'digital';
+      if (isDigital && pendingThrows.length > 0 && teamId !== undefined && finalNodeId !== undefined && finalNodeId !== null) {
+        state.selection = { type: 'board', teamId: teamId, nodeId: Number(finalNodeId) };
+      } else {
+        state.selection = null;
+      }
+      renderAll();
+    }
+
+    function performSpecialAutoMove(teamId, pieceIds, fromNodeId, chainIndex) {
+      const pending = autoMovePending;
+      if (!pending || pending.teamId !== teamId || pending.fromNodeId !== Number(fromNodeId)) return;
+      const team = state.teams[teamId];
+      if (!team) { cancelAutoMove(); renderAll(); return; }
+
+      const pieces = pieceIds
+        .map(id => team.pieces.find(p => p.id === id))
+        .filter(p => p && p.status === 'board' && p.nodeId === fromNodeId);
+      if (pieces.length === 0) { cancelAutoMove(); renderAll(); return; }
+
+      const sp = getSpecialSpaceAtNode(fromNodeId);
+      const steps = getSpecialMoveSteps(sp);
+      if (!sp || steps === null) { finishSpecialAutoMove(teamId, fromNodeId); return; }
+
+      const lead = pieces[pieces.length - 1];
+      const target = getMoveTargets(lead, steps);
+      if (!target) { finishSpecialAutoMove(teamId, fromNodeId); return; }
+
+      if (target.type === 'goal') {
+        cancelAutoMove();
+        completePiecesGoal(team, pieces, `${sp.icon} ${sp.name} ${formatSpecialMoveText(steps)}`);
+        state.selection = null;
+        renderAll();
+        return;
+      }
+
+      const destId = target.nodeId;
+      const landing = applyPiecesLanding(team, pieces, destId, target.prevNodeId, {
+        isDigital: config.playMode === 'digital',
+        arrivedByBackdo: steps === -1
+      });
+      const capturedList = landing.capturedList;
+      const friendlyOnTarget = landing.friendlyOnTarget;
+      const totalStacked = landing.totalStacked;
+
+      const destSpecial = getSpecialSpaceAtNode(destId);
+      const nextSteps = getSpecialMoveSteps(destSpecial);
+
+      // 착지 결과 배너·효과음
+      if (capturedList.length > 0) {
+        const capText = capturedList.map(c => `${c.teamName} ${c.count}개`).join(', ');
+        playSound('capture');
+        const extra = destSpecial ? ` · ${destSpecial.icon} ${destSpecial.name}(${nextSteps !== null ? formatSpecialMoveText(nextSteps) : destSpecial.effect})` : '';
+        showEventBanner('잡았다!', `${team.name}이(가) ${capText} 잡았습니다!${extra}`, '#f43f5e');
+        spawnConfetti(90);
+      } else if (destSpecial) {
+        playSound(destSpecial.key === 'underworld' || destSpecial.key === 'gyeongcheon' ? 'capture' : 'goal');
+        const stackNote = friendlyOnTarget.length > 0 ? ` (×${totalStacked} 업기!)` : '';
+        const sub = nextSteps !== null
+          ? `${formatSpecialMoveText(nextSteps)} 자동 이동!${stackNote}`
+          : `${team.name} — ${destSpecial.effect}${stackNote}`;
+        showEventBanner(`${destSpecial.icon} ${destSpecial.name}!`, sub, destSpecial.accent);
+        spawnConfetti(destSpecial.key === 'underworld' ? 35 : 85);
+      } else if (friendlyOnTarget.length > 0) {
+        playSound('stack');
+        showEventBanner('업었다!', `${team.name} 말 ${totalStacked}개 합체!`, '#f59e0b');
+        spawnConfetti(40);
+      } else {
+        playSound(steps === -1 ? 'select' : 'move');
+      }
+
+      // 착지 펄스(pop) 연출
+      showBoardFx(destId, team.id, 'land');
+
+      if (nextSteps !== null) {
+        if (chainIndex < MAX_SPECIAL_AUTO_CHAIN) {
+          state.selection = null;
+          renderAll();
+          scheduleSpecialAutoMove(teamId, pieceIds, destId, chainIndex + 1);
+          return;
+        }
+        showGameToast('특수 칸 연쇄 자동 이동이 너무 길어 여기서 멈춥니다');
+      }
+      finishSpecialAutoMove(teamId, destId);
+    }
+
     function goalSelectedPiece() {
+      if (isAutoMoveBusy()) return;
       if (!state.selection || state.selection.type !== 'board') return;
       const movingPieces = getSelectedPieces();
       if (movingPieces.length === 0) return;
@@ -1694,30 +2164,7 @@
       const team = state.teams[state.selection.teamId];
       saveHistorySnapshot();
 
-      movingPieces.forEach(p => {
-        p.status = 'finished';
-        p.nodeId = null;
-        p.hasLeftStart = false;
-        p.prevNodeId = null;
-      });
-
-      const finishedCount = team.pieces.filter(p => p.status === 'finished').length;
-      const isWin = finishedCount === team.pieces.length;
-
-      if (isWin) {
-        state.winnerTeamId = team.id;
-        playSound('win');
-        spawnConfetti(180);
-        showEventBanner('최종 승리!', `${team.name} 모든 말 완주!`, '#eab308');
-        openVictoryModal(team);
-      } else {
-        playSound('goal');
-        spawnConfetti(70);
-        const msg = movingPieces.length > 1
-          ? `말 ${movingPieces.length}개 한 번에 완주!`
-          : `말 1개 완주! (${finishedCount}/${team.pieces.length})`;
-        showEventBanner('완주!', `${team.name} ${msg}`, '#10b981');
-      }
+      completePiecesGoal(team, movingPieces, '');
 
       if (activeThrow) consumeThrow(activeThrow.id);
       state.selection = null;
@@ -1725,6 +2172,7 @@
     }
 
     function returnSelectedToWait() {
+      if (isAutoMoveBusy()) return;
       if (!state.selection || state.selection.type !== 'board') return;
       const movingPieces = getSelectedPieces();
       if (movingPieces.length === 0) return;
@@ -1743,6 +2191,7 @@
     }
 
     function splitSelectedStack() {
+      if (isAutoMoveBusy()) return;
       if (!state.selection || state.selection.type !== 'board') return;
       const movingPieces = getSelectedPieces();
       if (movingPieces.length < 2) return;
@@ -1762,6 +2211,7 @@
     }
 
     function clearSelection() {
+      if (isAutoMoveBusy()) return;
       if (state.selection) {
         playSound('select');
         state.selection = null;
@@ -1917,12 +2367,14 @@
         const specialHere = getSpecialSpaceAtNode(node.id);
         const specialCls = specialHere ? 'has-special' : '';
         const specialHint = specialHere ? ` · ${specialHere.icon} ${specialHere.name} 아이콘/배지를 드래그해 위치 이동` : '';
+        const fxHere = fxState && fxState.nodeId === node.id;
+        const fxCls = fxHere ? (fxState.mode === 'land' ? 'node-fx-pop' : 'node-fx-glow') : '';
 
         html += `
           <div onclick="handleNodeClick(${node.id})"
             data-node-id="${node.id}"
             style="left: ${leftPct}%; top: ${topPct}%; width: ${wPct}%; height: ${hPct}%;"
-            class="board-node-hit ${targetClass} ${specialCls}"
+            class="board-node-hit ${targetClass} ${specialCls} ${fxCls}"
             title="${getNodeDisplayName(node.id)}${specialHint}">
           </div>
         `;
@@ -1965,14 +2417,17 @@
           state.selection.nodeId === group.nodeId;
 
         const stackBadge = group.count > 1
-          ? `<span class="absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full bg-amber-300 text-slate-950 font-black text-xs xl:text-sm border-2 border-slate-900 shadow">×${group.count}</span>`
+          ? `<span class="absolute -top-1.5 -right-1.5 translate-x-[35%] -translate-y-[35%] z-10 pointer-events-none px-1 py-0.5 rounded-full bg-amber-300 text-slate-950 font-black text-[10px] xl:text-[11px] leading-none border border-slate-900 shadow">×${group.count}</span>`
           : '';
+
+        const isFxHere = fxState && fxState.nodeId === group.nodeId && fxState.teamId === group.team.id;
+        const fxCls = isFxHere ? (fxState.mode === 'land' ? 'piece-fx-pop' : 'piece-fx-pulse') : '';
 
         html += `
           <div onclick="handleBoardPieceClick(${group.team.id}, ${group.nodeId}, event)"
             data-team-id="${group.team.id}" data-node-id="${group.nodeId}"
             style="left: ${leftPct}%; top: ${topPct}%; width: 5.2%; height: 7.4%; background: ${group.team.preset.bgGrad};"
-            class="board-piece-token ${isSelected ? 'selected' : ''}"
+            class="board-piece-token ${isSelected ? 'selected' : ''} ${fxCls}"
             title="${group.team.name} 말${group.count > 1 ? ' ×' + group.count : ''}">
             <span class="font-trad text-2xl sm:text-3xl xl:text-4xl text-white drop-shadow leading-none">${group.team.preset.shortChar}</span>
             ${stackBadge}
@@ -2505,6 +2960,10 @@
      * 7. SETUP / OPTIONS MODAL & VICTORY MODAL
      * ========================================================================= */
     function openSetupModal() {
+      if (isAutoMoveBusy()) {
+        showGameToast('특수 칸 자동 이동 중입니다…');
+        return;
+      }
       playSound('select');
       tempSetup = {
         playMode: config.playMode,
@@ -2800,6 +3259,10 @@
 
     function throwComputerYut() {
       if (config.playMode !== 'digital' || isThrowingYut) return;
+      if (isAutoMoveBusy()) {
+        showGameToast('특수 칸 자동 이동 중입니다…');
+        return;
+      }
       if (!canThrowNow()) {
         const activeThrow = getActiveThrow();
         showGameToast(activeThrow
