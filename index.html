@@ -330,14 +330,14 @@
       animation: bannerPop 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Floating Action Bar Animation */
-    @keyframes floatUp {
-      0%   { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
-      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    /* Top-docked Selected Piece Action Bar Animation */
+    @keyframes floatDown {
+      0%   { opacity: 0; transform: translateY(-10px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .floating-bar-anim {
-      animation: floatUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: floatDown 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* Computer Yut Stick Styling & Animations */
@@ -539,7 +539,46 @@
       </section>
 
       <!-- Right Column: Wide Rectangular Traditional Yutnori Board -->
-      <section class="board-fit-col lg:col-span-9 order-1 lg:order-2 flex flex-col items-center justify-center lg:h-full min-h-0">
+      <section class="lg:col-span-9 order-1 lg:order-2 flex flex-col items-center justify-center lg:h-full min-h-0 gap-2">
+        <!-- Selected Piece Action Bar (docked above the board so it never covers a board square) -->
+        <div id="floating-action-bar-wrap" class="hidden w-full flex-shrink-0">
+          <div id="floating-action-bar"
+            class="hidden floating-bar-anim mx-auto lacquer-card rounded-2xl px-3 py-2 xl:px-4 xl:py-2.5 border-amber-300/70 shadow-2xl flex flex-wrap lg:flex-nowrap items-center justify-center gap-2 xl:gap-3 w-max max-w-[96%]">
+            <div class="flex items-center gap-2 pr-2 border-r border-white/15">
+              <div id="float-orb" class="w-8 h-8 xl:w-9 xl:h-9 rounded-full border-2 border-amber-200 flex items-center justify-center font-trad text-lg xl:text-xl text-white shadow">
+                청
+              </div>
+              <div class="leading-tight">
+                <div id="float-title" class="text-xs xl:text-sm font-bold text-amber-100 whitespace-nowrap">청룡 팀 말</div>
+                <div id="float-desc" class="text-[11px] xl:text-xs text-slate-300 whitespace-nowrap">원하는 칸을 클릭하세요</div>
+              </div>
+            </div>
+
+            <div id="float-pending-chips" class="hidden items-center gap-1"></div>
+
+            <button id="btn-goal-piece" type="button" onclick="goalSelectedPiece()" disabled
+              class="action-btn px-3.5 py-1.5 xl:px-4 xl:py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs xl:text-sm border border-emerald-300/50 shadow disabled:hidden flex items-center gap-1.5">
+              <span>🏁</span><span>완주</span>
+            </button>
+
+            <button id="btn-return-wait" type="button" onclick="returnSelectedToWait()" disabled
+              class="action-btn px-3 py-1.5 xl:px-3.5 xl:py-2 rounded-xl bg-gradient-to-b from-amber-600 to-amber-800 text-white font-bold text-xs xl:text-sm border border-amber-300/40 disabled:hidden flex items-center gap-1">
+              <span>🏠</span><span>대기석</span>
+            </button>
+
+            <button id="btn-split-stack" type="button" onclick="splitSelectedStack()" disabled
+              class="action-btn px-3 py-1.5 xl:px-3.5 xl:py-2 rounded-xl bg-gradient-to-b from-purple-600 to-indigo-800 text-white font-bold text-xs xl:text-sm border border-purple-300/40 disabled:hidden flex items-center gap-1">
+              <span>🔓</span><span>업기 풀기</span>
+            </button>
+
+            <button type="button" onclick="clearSelection()"
+              class="action-btn px-3 py-1.5 xl:py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-medium text-xs xl:text-sm border border-slate-500/40">
+              ✕ 취소
+            </button>
+          </div>
+        </div>
+
+        <div class="board-fit-col relative w-full flex-1 min-h-0 flex items-center justify-center">
         <div class="board-outer-frame board-frame-fit aspect-[17/12] w-full max-w-full">
           <div class="board-inner-hanji w-full h-full relative" id="board-stage">
             <!-- SVG Board Lines, Traditional Motifs, Special Spaces & Nodes -->
@@ -553,42 +592,6 @@
 
             <!-- Pieces Layer -->
             <div id="pieces-layer" class="absolute inset-0 z-20 pointer-events-none"></div>
-
-            <!-- Floating Selected Piece Action Bar (Appears only when a piece is selected) -->
-            <div id="floating-action-bar"
-              class="hidden floating-bar-anim absolute bottom-0 left-1/2 -translate-x-1/2 z-30 lacquer-card rounded-2xl px-3.5 py-2.5 xl:px-5 xl:py-3 border-amber-300/70 shadow-2xl flex flex-wrap lg:flex-nowrap items-center justify-center gap-2 xl:gap-3 w-max max-w-[95%]">
-              <div class="flex items-center gap-2 pr-2 border-r border-white/15">
-                <div id="float-orb" class="w-8 h-8 xl:w-9 xl:h-9 rounded-full border-2 border-amber-200 flex items-center justify-center font-trad text-lg xl:text-xl text-white shadow">
-                  청
-                </div>
-                <div class="leading-tight">
-                  <div id="float-title" class="text-xs xl:text-sm font-bold text-amber-100 whitespace-nowrap">청룡 팀 말</div>
-                  <div id="float-desc" class="text-[11px] xl:text-xs text-slate-300 whitespace-nowrap">원하는 칸을 클릭하세요</div>
-                </div>
-              </div>
-
-              <div id="float-pending-chips" class="hidden items-center gap-1"></div>
-
-              <button id="btn-goal-piece" type="button" onclick="goalSelectedPiece()" disabled
-                class="action-btn px-3.5 py-2 xl:px-4 xl:py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs xl:text-sm border border-emerald-300/50 shadow disabled:hidden flex items-center gap-1.5">
-                <span>🏁</span><span>완주</span>
-              </button>
-
-              <button id="btn-return-wait" type="button" onclick="returnSelectedToWait()" disabled
-                class="action-btn px-3 py-2 xl:px-3.5 xl:py-2 rounded-xl bg-gradient-to-b from-amber-600 to-amber-800 text-white font-bold text-xs xl:text-sm border border-amber-300/40 disabled:hidden flex items-center gap-1">
-                <span>🏠</span><span>대기석</span>
-              </button>
-
-              <button id="btn-split-stack" type="button" onclick="splitSelectedStack()" disabled
-                class="action-btn px-3 py-2 xl:px-3.5 xl:py-2 rounded-xl bg-gradient-to-b from-purple-600 to-indigo-800 text-white font-bold text-xs xl:text-sm border border-purple-300/40 disabled:hidden flex items-center gap-1">
-                <span>🔓</span><span>업기 풀기</span>
-              </button>
-
-              <button type="button" onclick="clearSelection()"
-                class="action-btn px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-medium text-xs xl:text-sm border border-slate-500/40">
-                ✕ 취소
-              </button>
-            </div>
 
             <!-- Dramatic Computer Yut Toss Overlay -->
             <div id="yut-toss-overlay" onclick="hideYutOverlay()"
@@ -614,6 +617,7 @@
             <!-- Dramatic Center Event Banner (잡았다! / 업었다! / 완주! / 특수 칸!) -->
             <div id="event-banner-container" class="absolute inset-0 pointer-events-none z-40 overflow-hidden"></div>
           </div>
+        </div>
         </div>
       </section>
     </main>
@@ -2077,6 +2081,7 @@
 
     function renderSelectionPanel() {
       const bar = document.getElementById('floating-action-bar');
+      const barWrap = document.getElementById('floating-action-bar-wrap');
       const orb = document.getElementById('float-orb');
       const title = document.getElementById('float-title');
       const desc = document.getElementById('float-desc');
@@ -2086,6 +2091,11 @@
       const btnReturn = document.getElementById('btn-return-wait');
       const btnSplit = document.getElementById('btn-split-stack');
 
+      const setBarVisible = (visible) => {
+        bar.classList.toggle('hidden', !visible);
+        if (barWrap) barWrap.classList.toggle('hidden', !visible);
+      };
+
       const hideFloatChips = () => {
         if (!floatChips) return;
         floatChips.classList.add('hidden');
@@ -2094,7 +2104,7 @@
       };
 
       if (!state.selection) {
-        bar.classList.add('hidden');
+        setBarVisible(false);
         hideFloatChips();
         return;
       }
@@ -2102,12 +2112,12 @@
       const team = state.teams[state.selection.teamId];
       const pieces = getSelectedPieces();
       if (!team || pieces.length === 0) {
-        bar.classList.add('hidden');
+        setBarVisible(false);
         hideFloatChips();
         return;
       }
 
-      bar.classList.remove('hidden');
+      setBarVisible(true);
       orb.style.background = team.preset.bgGrad;
       orb.textContent = team.preset.shortChar;
 
