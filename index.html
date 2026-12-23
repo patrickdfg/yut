@@ -330,7 +330,7 @@
       animation: bannerPop 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Top-docked Selected Piece Action Bar Animation */
+    /* Top-center Floating Popup: Selected Piece Action Bar (fixed overlay — never shifts header/board) */
     @keyframes floatDown {
       0%   { opacity: 0; transform: translateY(-10px) scale(0.96); }
       100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -338,6 +338,22 @@
 
     .floating-bar-anim {
       animation: floatDown 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #floating-action-bar-wrap {
+      position: fixed;
+      top: 8px;
+      left: 50%;
+      transform: translateX(calc(-50% + var(--fab-shift, 0px)));
+      z-index: 50;
+      width: auto;
+      max-width: min(96vw, 760px);
+      pointer-events: none;
+    }
+
+    #floating-action-bar {
+      pointer-events: auto;
+      max-width: 100%;
     }
 
     /* Computer Yut Stick Styling & Animations */
@@ -493,7 +509,7 @@
         </div>
       </div>
 
-      <div class="flex flex-nowrap items-center gap-1.5 xl:gap-2 flex-shrink-0">
+      <div id="header-actions" class="flex flex-nowrap items-center gap-1.5 xl:gap-2 flex-shrink-0">
         <button id="btn-undo" onclick="undoAction()" disabled
           class="action-btn px-2.5 sm:px-3 xl:px-4 py-1.5 sm:py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-amber-100 font-semibold text-xs sm:text-sm border border-amber-400/25 flex items-center gap-1.5 whitespace-nowrap"
           title="되돌리기 (Ctrl+Z)">
@@ -610,10 +626,10 @@
 
       <!-- Right Column: Wide Rectangular Traditional Yutnori Board -->
       <section class="lg:col-span-9 order-1 lg:order-2 flex flex-col items-center justify-center lg:h-full min-h-0 gap-2">
-        <!-- Selected Piece Action Bar (docked above the board so it never covers a board square) -->
-        <div id="floating-action-bar-wrap" class="hidden w-full flex-shrink-0">
+        <!-- Selected Piece Action Bar (fixed popup at the very top center; overlay so nothing below shifts) -->
+        <div id="floating-action-bar-wrap" class="hidden">
           <div id="floating-action-bar"
-            class="hidden floating-bar-anim mx-auto lacquer-card rounded-2xl px-3 py-2 xl:px-4 xl:py-2.5 border-amber-300/70 shadow-2xl flex flex-wrap lg:flex-nowrap items-center justify-center gap-2 xl:gap-3 w-max max-w-[96%]">
+            class="hidden floating-bar-anim lacquer-card rounded-2xl px-3 py-2 xl:px-4 xl:py-2.5 border-amber-300/70 shadow-2xl flex flex-wrap items-center justify-center gap-2 xl:gap-3 w-max">
             <div class="flex items-center gap-2 pr-2 border-r border-white/15">
               <div id="float-orb" class="w-8 h-8 xl:w-9 xl:h-9 rounded-full border-2 border-amber-200 flex items-center justify-center font-trad text-lg xl:text-xl text-white shadow">
                 청
@@ -2534,6 +2550,36 @@
       </button>`;
     }
 
+    // 선택 말 액션 바를 화면 최상단 중앙 팝업으로 배치한다(고정 레이어라 헤더·윷판을 밀지 않음).
+    // 우측 상단 버튼과 수직으로 겹치면 버튼을 가리지 않도록 왼쪽으로 살짝 밀고, 필요하면 폭을 줄여 줄바꿈한다.
+    function positionFloatingBar() {
+      const barWrap = document.getElementById('floating-action-bar-wrap');
+      const bar = document.getElementById('floating-action-bar');
+      if (!barWrap || !bar || barWrap.classList.contains('hidden') || bar.classList.contains('hidden')) return;
+
+      const gap = 8;
+      const vw = window.innerWidth;
+      const headerActions = document.getElementById('header-actions');
+      const btnRect = headerActions ? headerActions.getBoundingClientRect() : null;
+      const barH = bar.offsetHeight || 48;
+      const overlapsButtons = !!btnRect && btnRect.top < 8 + barH && btnRect.bottom > 8;
+
+      let maxW = Math.min(vw * 0.96, 760);
+      if (overlapsButtons) maxW = Math.min(maxW, Math.max(200, btnRect.left - gap * 2));
+      barWrap.style.maxWidth = `${Math.floor(maxW)}px`;
+
+      const barW = bar.offsetWidth;
+      let shift = 0;
+      if (overlapsButtons) {
+        const maxRight = btnRect.left - gap;
+        const centeredRight = vw / 2 + barW / 2;
+        if (centeredRight > maxRight) shift = maxRight - centeredRight;
+      }
+      const centeredLeft = vw / 2 - barW / 2 + shift;
+      if (centeredLeft < gap) shift += gap - centeredLeft;
+      barWrap.style.setProperty('--fab-shift', `${Math.round(shift)}px`);
+    }
+
     function renderSelectionPanel() {
       const bar = document.getElementById('floating-action-bar');
       const barWrap = document.getElementById('floating-action-bar-wrap');
@@ -2639,6 +2685,7 @@
           btnSplit.disabled = pieces.length < 2;
         }
       }
+      positionFloatingBar();
     }
 
     function renderAll() {
@@ -3485,6 +3532,7 @@
     });
 
     window.addEventListener('resize', resizeFxCanvas);
+    window.addEventListener('resize', positionFloatingBar);
 
     window.onload = function () {
       resizeFxCanvas();
