@@ -870,13 +870,9 @@
       <h2 id="victory-title" class="font-trad text-5xl gold-gradient-text mb-2">최종 승리!</h2>
       <p id="victory-desc" class="text-amber-100 text-base mb-6">축하합니다! 모든 말이 무사히 완주했습니다.</p>
       <div class="flex items-center justify-center gap-3">
-        <button type="button" onclick="closeVictoryModal()"
-          class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm">
-          말판 보기
-        </button>
-        <button type="button" onclick="restartSameConfig()"
-          class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-600 text-slate-950 font-extrabold text-sm shadow-lg">
-          한 판 더 하기
+        <button type="button" id="btn-victory-reset" onclick="restartSameConfig()"
+          class="px-7 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-600 text-slate-950 font-extrabold text-sm shadow-lg hover:brightness-110">
+          확인 (초기화)
         </button>
       </div>
     </div>
@@ -1504,6 +1500,15 @@
     function initGame() {
       cancelAutoMove();
       clearBoardFx();
+      // 윷 던지기 오버레이·마지막 윷 기록까지 새 판 상태로 되돌린다
+      if (yutOverlayTimer) {
+        clearTimeout(yutOverlayTimer);
+        yutOverlayTimer = null;
+      }
+      const yutOverlayEl = document.getElementById('yut-toss-overlay');
+      if (yutOverlayEl) yutOverlayEl.classList.add('hidden');
+      lastYutResult = null;
+      yutHistory = [];
       historyStack = [];
       state.teams = [];
       state.selection = null;
@@ -2133,8 +2138,10 @@
         const capText = capturedList.map(c => `${c.teamName} ${c.count}개`).join(', ');
         playSound('capture');
         const extra = special ? ` · ${special.icon} ${special.name}(${willAutoMove ? formatSpecialMoveText(specialSteps) : special.effect})` : '';
-        const bonusNote = isDigital ? ' · 한 번 더!' : '';
-        if (isDigital) yutThrowCredits++;
+        // 윷/모로 잡았을 때는 잡기 보너스를 겹쳐 주지 않는다 (윷/모 자체가 준 던지기 1회만 유지)
+        const usedBonusThrow = !!(activeThrow && activeThrow.isBonus);
+        const bonusNote = !isDigital ? '' : (usedBonusThrow ? ' · 윷/모 잡기(추가 던지기 없음)' : ' · 한 번 더!');
+        if (isDigital && !usedBonusThrow) yutThrowCredits++;
         showEventBanner('잡았다!', `${team.name}이(가) ${capText} 잡았습니다!${extra}${bonusNote}`, '#f43f5e');
         spawnConfetti(90);
       } else if (special) {
@@ -3715,7 +3722,13 @@
       // ESC to close modals or clear piece selection
       if (e.key === 'Escape') {
         closeSetupModal();
-        closeVictoryModal();
+        // 승리 모달은 닫기만 하지 않고 새 판으로 초기화한다 (말판에 승리 상태가 남지 않도록)
+        const victoryModal = document.getElementById('victory-modal');
+        if (victoryModal && !victoryModal.classList.contains('hidden')) {
+          restartSameConfig();
+        } else {
+          closeVictoryModal();
+        }
         hideYutOverlay();
         clearSelection();
         return;
