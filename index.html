@@ -1832,7 +1832,8 @@
           backId = BACKDO_FALLBACK[cur];
         }
         if (backId === null) return null;
-        return { type: 'node', nodeId: backId, prevNodeId: cur };
+        // 빽도로 뒤로 간 뒤에는 직전 칸을 남기지 않는다 — 남기면 연속 빽도에서 그 칸(앞 칸)으로 되돌아가 버린다
+        return { type: 'node', nodeId: backId, prevNodeId: null };
       }
 
       const chain = getBoardForwardChain(cur, piece.hasLeftStart === true);
