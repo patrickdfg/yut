@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>화려한 전통 윷놀이 말판</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -120,6 +120,25 @@
     @keyframes nodePulse {
       0%, 100% { box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.7), 0 0 12px rgba(250, 204, 21, 0.55); }
       50%      { box-shadow: 0 0 0 5px rgba(253, 224, 71, 0.95), 0 0 26px rgba(250, 204, 21, 0.95); }
+    }
+
+    /* 실제 윷(수동) 모드: 말 선택 시 말판 전체가 깜빡이지 않는 차분한 정적 표시
+       — 선택한 말이 서 있는 출발 칸만 은은하게 강조, 나머지 칸은 hover/터치 반응만 (애니메이션 없음) */
+    .board-node-hit.target-origin {
+      background: rgba(250, 204, 21, 0.2);
+      box-shadow: 0 0 0 2.5px rgba(245, 158, 11, 0.72), 0 0 12px rgba(250, 204, 21, 0.32);
+      animation: none;
+    }
+    @media (hover: hover) {
+      .board-node-hit.manual-selectable:hover {
+        background: rgba(250, 204, 21, 0.3);
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55);
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+    }
+    .board-node-hit.manual-selectable:active {
+      background: rgba(250, 204, 21, 0.34);
+      transform: translate(-50%, -50%) scale(1.08);
     }
 
     /* Computer Yut mode: the single legal destination square */
@@ -691,14 +710,202 @@
         max-width: 100%;
       }
     }
+
+    /* ====================================================================
+       모바일(＜1024px) 한 화면(100dvh) 맞춤 — 세로 스크롤 없이
+       헤더 + 말판 + 컴퓨터 윷 패널 + 팀별 대기석 + 특수 칸 범례가
+       한 화면에 딱 들어오도록 레이아웃과 여백을 줄인다.
+       (PC ≥1024px 레이아웃은 위쪽 규칙 그대로 유지)
+       ==================================================================== */
+    @media (max-width: 1023.98px) {
+      html, body {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+      }
+      body { overscroll-behavior: none; }
+
+      #app-shell {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        gap: 6px;
+        padding-top: calc(6px + env(safe-area-inset-top));
+        padding-right: calc(8px + env(safe-area-inset-right));
+        padding-bottom: calc(6px + env(safe-area-inset-bottom));
+        padding-left: calc(8px + env(safe-area-inset-left));
+      }
+
+      /* 상단 헤더 컴팩트 */
+      #app-shell > header { padding: 5px 10px; gap: 6px; }
+      #app-shell > header > div:first-child { gap: 6px; }
+      #app-shell > header > div:first-child > div:first-child {
+        width: 30px; height: 30px; font-size: 16px; border-radius: 12px;
+      }
+      #app-shell > header h1 { font-size: 18px; line-height: 1.05; }
+      #app-shell > header p { font-size: 10px; margin-top: 1px; }
+      #header-actions { gap: 5px; }
+      #header-actions .action-btn { padding: 4px 8px; font-size: 12px; }
+      #header-actions #btn-open-setup { width: 32px; height: 32px; }
+
+      /* 컴퓨터 윷 던지기 패널 컴팩트 */
+      #computer-yut-panel { padding: 5px 6px; }
+      #computer-yut-panel > div:first-child { margin-bottom: 2px; }
+      #computer-yut-panel > div:first-child h3 { font-size: 13px; line-height: 17px; }
+      #computer-yut-panel > div:nth-child(2) { padding: 3px 6px; margin-bottom: 4px; }
+      #mini-yut-sticks { gap: 2px; padding-left: 0; }
+      #mini-yut-sticks .yut-stick { width: 10px; height: 26px; }
+      #mini-yut-result { font-size: 16px; }
+      #mini-yut-sub { font-size: 9px; margin-top: 0; }
+      #btn-throw-yut { padding-top: 5px; padding-bottom: 5px; font-size: 12px; }
+      #pending-yut-area { margin-top: 4px; padding: 4px 6px; }
+      #pending-yut-chips { min-height: 22px; gap: 4px; }
+      #yut-history-bar { margin-top: 3px; min-height: 14px; }
+
+      /* 팀별 대기석 카드 컴팩트 — 대기 말 4개가 2줄로 접히지 않고 한 줄에 들어가게 */
+      #teams-container { gap: 4px; }
+      #teams-container .team-card { padding: 4px 5px; border-radius: 14px; }
+      #teams-container .team-turn-btn { margin-bottom: 2px; padding: 0 2px; gap: 4px; }
+      #teams-container .team-turn-btn .font-bold { font-size: 12px; }
+      #teams-container .team-turn-btn > div:last-child { gap: 0; }
+      #teams-container .team-turn-btn > div:last-child span { font-size: 9px; }
+      #teams-container .team-card > div:nth-of-type(1) { min-height: 32px; padding: 2px; gap: 3px; border-radius: 10px; }
+      #teams-container .wait-piece-btn { width: 30px; height: 30px; font-size: 16px; }
+      #teams-container .team-card > div:nth-of-type(2) { margin-top: 1px; font-size: 9px; }
+
+      /* 특수 이벤트 칸 범례 컴팩트 */
+      #special-legend-card { padding: 5px 6px; }
+      #special-legend-card > div:first-child { margin-bottom: 2px; }
+      #special-legend-card > div:first-child h3 { font-size: 12px; line-height: 16px; }
+      #special-legend-list { gap: 3px; }
+      #special-legend-list > div { padding: 2px 5px; }
+      #special-legend-hint { margin-top: 2px; font-size: 8px; line-height: 1.25; }
+
+      /* 선택 말 액션 바: 노치 안전영역 아래에서 헤더를 통째로 덮는 전체 폭 배너로 (버튼과 어중간하게 겹치지 않음) */
+      #floating-action-bar-wrap {
+        top: calc(6px + env(safe-area-inset-top));
+        left: calc(8px + env(safe-area-inset-left));
+        right: calc(8px + env(safe-area-inset-right));
+        transform: none;
+        max-width: none;
+        width: auto;
+      }
+      #floating-action-bar {
+        width: 100%;
+        padding: 6px 8px;
+        gap: 6px;
+        border-radius: 16px;
+      }
+    }
+
+    /* 모바일 세로: 헤더 → 말판 → (컴퓨터 윷 · 팀 대기석 · 범례) 순서로 한 화면에
+       남는 세로 공간은 말판이 흡수해 말판은 위아래 가운데, 조작 패널은 화면 아래에 정렬된다 */
+    @media (max-width: 1023.98px) and (orientation: portrait) {
+      #app-shell > main {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      #app-shell > main > section.order-1 {
+        flex: 1 1 auto;
+        min-height: auto;
+        gap: 0;
+      }
+      #app-shell > main > section.order-2 {
+        flex: 0 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        gap: 4px;
+        padding-right: 0;
+      }
+      #special-legend-card { margin-top: 0; }
+      #app-shell .board-outer-frame { padding: 8px; border-radius: 22px; }
+      #app-shell .board-inner-hanji { border-radius: 15px; }
+    }
+
+    /* 작은 폰(<640px): 헤더 부제는 잘려 보이므로 숨기고 제목이 온전히 보이게 */
+    @media (max-width: 639.98px) {
+      #app-shell > header p { display: none; }
+      #app-shell > header h1 { font-size: 17px; letter-spacing: 0.01em; }
+    }
+    @media (max-width: 379.98px) {
+      #app-shell > header h1 { font-size: 15px; letter-spacing: 0; }
+      #header-actions { gap: 4px; }
+      #header-actions .action-btn { padding-left: 6px; padding-right: 6px; }
+    }
+
+    /* 모바일 가로(폰 가로모드): 말판은 오른쪽, 조작 패널은 왼쪽 두 칸으로 나눠 한 화면에 */
+    @media (max-width: 1023.98px) and (orientation: landscape) {
+      #app-shell > header { padding: 3px 10px; }
+      #app-shell > header > div:first-child > div:first-child { width: 27px; height: 27px; font-size: 15px; }
+      #header-actions .action-btn { padding: 3px 8px; }
+      #app-shell > main {
+        flex: 1 1 0;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+        gap: 6px;
+      }
+      #app-shell > main > section.order-1 {
+        grid-column: 2;
+        grid-row: 1;
+        height: 100%;
+        min-height: 0;
+        gap: 0;
+      }
+      #app-shell > main > section.order-2 {
+        grid-column: 1;
+        grid-row: 1;
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        gap: 4px;
+        padding-right: 0;
+      }
+      /* 세로 화면과 같은 컨테이너 높이 기반 말판 17:12 유지 */
+      #app-shell .board-fit-col { container-type: size; }
+      #app-shell .board-outer-frame.board-frame-fit {
+        height: min(100cqh, calc(100cqw * 12 / 17));
+        width: auto;
+        max-width: 100%;
+        padding: 8px;
+        border-radius: 22px;
+      }
+      #app-shell .board-inner-hanji { border-radius: 15px; }
+      /* 가로모드에서는 여백을 줄여 왼쪽 패널이 스크롤 없이 한 화면에 들어가게 */
+      #computer-yut-panel { padding: 3px 6px; }
+      #pending-yut-area { margin-top: 3px; padding: 3px 6px; }
+      #teams-container .team-card { padding: 3px 5px; }
+      #special-legend-card { padding: 3px 6px; }
+      #special-legend-card > div:first-child { margin-bottom: 1px; }
+      #special-legend-card > div:first-child h3 { line-height: 14px; }
+      /* 가로모드에서는 특수 칸 범례를 2줄(2×2)로 — 이름·위치·효과를 한 줄에 나란히 */
+      #special-legend-list { gap: 2px; }
+      #special-legend-list > div {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        padding: 1px 5px;
+      }
+      #special-legend-list > div > div:first-child { gap: 3px; flex-shrink: 0; }
+      #special-legend-hint { display: none; }
+      #teams-container .wait-piece-btn { width: 28px; height: 28px; font-size: 15px; }
+    }
   </style>
 </head>
 <body class="relative">
   <!-- Background Ambient Sparkles & Confetti Canvas -->
   <canvas id="fx-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
 
-  <!-- Main App Shell (Optimized for 1920x1080 Full HD) -->
-  <div class="relative z-10 w-full max-w-[1920px] mx-auto px-3 sm:px-5 xl:px-7 py-2 xl:py-3.5 min-h-screen lg:h-screen flex flex-col gap-2 xl:gap-3">
+  <!-- Main App Shell (Optimized for 1920x1080 Full HD; mobile fits one 100dvh screen) -->
+  <div id="app-shell" class="relative z-10 w-full max-w-[1920px] mx-auto px-3 sm:px-5 xl:px-7 py-2 xl:py-3.5 min-h-screen lg:h-screen flex flex-col gap-2 xl:gap-3">
 
     <!-- Top Header Bar -->
     <header class="lacquer-card rounded-2xl px-3 sm:px-4 xl:px-6 py-1.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 flex-shrink-0">
@@ -813,7 +1020,7 @@
         </div>
 
         <!-- Special Event Spaces Quick Legend -->
-        <div class="lacquer-card rounded-2xl p-2 border-amber-400/25 flex-shrink-0 mt-auto">
+        <div id="special-legend-card" class="lacquer-card rounded-2xl p-2 border-amber-400/25 flex-shrink-0 mt-auto">
           <div class="flex items-center justify-between gap-1.5 mb-1">
             <h3 class="font-trad text-sm text-amber-200 flex items-center gap-1.5">
               <span>✨</span> 특수 이벤트 칸
@@ -854,11 +1061,6 @@
             <button id="btn-goal-piece" type="button" onclick="goalSelectedPiece()" disabled
               class="action-btn px-3.5 py-1.5 xl:px-4 xl:py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-xs xl:text-sm border border-emerald-300/50 shadow disabled:hidden flex items-center gap-1.5">
               <span>🏁</span><span>완주</span>
-            </button>
-
-            <button id="btn-return-wait" type="button" onclick="returnSelectedToWait()" disabled
-              class="action-btn px-3 py-1.5 xl:px-3.5 xl:py-2 rounded-xl bg-gradient-to-b from-amber-600 to-amber-800 text-white font-bold text-xs xl:text-sm border border-amber-300/40 disabled:hidden flex items-center gap-1">
-              <span>🏠</span><span>대기석</span>
             </button>
 
             <button id="btn-split-stack" type="button" onclick="splitSelectedStack()" disabled
@@ -2617,25 +2819,6 @@
       maybeAutoAdvanceTurn();
     }
 
-    function returnSelectedToWait() {
-      if (isAutoMoveBusy()) return;
-      if (!state.selection || state.selection.type !== 'board') return;
-      const movingPieces = getSelectedPieces();
-      if (movingPieces.length === 0) return;
-
-      saveHistorySnapshot();
-      movingPieces.forEach(p => {
-        p.status = 'waiting';
-        p.nodeId = null;
-        p.hasLeftStart = false;
-        p.prevNodeId = null;
-      });
-
-      playSound('select');
-      state.selection = null;
-      renderAll();
-    }
-
     function splitSelectedStack() {
       if (isAutoMoveBusy()) return;
       if (!state.selection || state.selection.type !== 'board') return;
@@ -2808,7 +2991,9 @@
           // 컴퓨터 윷 모드: 활성 윷 결과로 도달할 수 있는 단 1개의 목적지 칸만 하이라이트
           targetClass = (hasSelection && digitalTargetNodeId === node.id) ? 'targetable target-valid' : '';
         } else {
-          targetClass = hasSelection && !isSameNode ? 'targetable' : '';
+          // 실제 윷(수동) 모드: 말판 전체가 깜빡이지 않도록 — 선택한 말이 서 있는 출발 칸만 은은하게 정적으로 표시하고,
+          // 나머지 칸은 애니메이션 없이 누르거나 마우스를 올렸을 때만 가볍게 반응한다.
+          targetClass = hasSelection ? (isSameNode ? 'target-origin' : 'manual-selectable') : '';
         }
         const specialHere = getSpecialSpaceAtNode(node.id);
         const specialCls = specialHere ? 'has-special' : '';
@@ -2997,6 +3182,16 @@
       const bar = document.getElementById('floating-action-bar');
       if (!barWrap || !bar || barWrap.classList.contains('hidden') || bar.classList.contains('hidden')) return;
 
+      // 모바일(<1024px): 액션 바는 헤더를 통째로 덮는 전체 폭 배너로 내려온다(CSS에서 위치·폭 지정).
+      // 우측 상단 버튼과 어중간하게 겹치지 않도록 데스크톱용 밀기 계산을 건너띈다.
+      if (window.innerWidth < 1024) {
+        barWrap.style.maxWidth = '';
+        barWrap.style.removeProperty('--fab-shift');
+        const headerEl = document.querySelector('header');
+        if (headerEl) headerEl.classList.remove('fab-dim-title');
+        return;
+      }
+
       const gap = 8;
       const vw = window.innerWidth;
       const headerActions = document.getElementById('header-actions');
@@ -3038,7 +3233,6 @@
       const floatChips = document.getElementById('float-pending-chips');
 
       const btnGoal = document.getElementById('btn-goal-piece');
-      const btnReturn = document.getElementById('btn-return-wait');
       const btnSplit = document.getElementById('btn-split-stack');
 
       const setBarVisible = (visible) => {
@@ -3091,7 +3285,6 @@
       if (state.selection.type === 'waiting') {
         title.textContent = `${team.name} — 대기 말`;
         btnGoal.disabled = true;
-        btnReturn.disabled = true;
         btnSplit.disabled = true;
         if (isDigital) {
           const activeThrow = getActiveThrow();
@@ -3128,13 +3321,11 @@
             }
           }
           btnGoal.disabled = !canGoal;
-          btnReturn.disabled = false;
           btnSplit.disabled = pieces.length < 2;
         } else {
           const canGoal = canPiecesGoal(pieces, state.selection.nodeId);
           desc.textContent = canGoal ? '이동할 칸을 클릭하거나 완주하세요' : '이동할 칸을 클릭하세요';
           btnGoal.disabled = !canGoal;
-          btnReturn.disabled = false;
           btnSplit.disabled = pieces.length < 2;
         }
       }
