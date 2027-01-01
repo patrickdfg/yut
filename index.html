@@ -6,6 +6,8 @@
   <title>화려한 전통 윷놀이 말판</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js (3D 윷던지기 연출용, 미리 받아 두어 첫 던지기 지연 최소화) -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin />
   <!-- Korean Traditional & Clean Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -423,6 +425,23 @@
       animation: yutLandPop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    /* 3D 윷 던지기 결과 배지 (말판 안에서만 표시, 클릭 통과) */
+    #yut-3d-result {
+      position: absolute;
+      left: 50%;
+      bottom: -2px;
+      z-index: 40;
+      transform: translate(-50%, 6px) scale(0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.38s cubic-bezier(0.22, 1.36, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    #yut-3d-result #yut-3d-result-name {
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+
     /* Special Space Auto-Move FX: square glow ring + piece pulse + landing pop */
     @keyframes specialRingExpand {
       0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
@@ -691,7 +710,7 @@
         </div>
 
         <div class="board-fit-col relative w-full flex-1 min-h-0 flex items-center justify-center">
-        <div class="board-outer-frame board-frame-fit aspect-[17/12] w-full max-w-full">
+        <div class="board-outer-frame board-frame-fit aspect-[17/12] w-full max-w-full relative">
           <div class="board-inner-hanji w-full h-full relative" id="board-stage">
             <!-- SVG Board Lines, Traditional Motifs, Special Spaces & Nodes -->
             <svg id="board-svg" viewBox="0 0 1360 960" class="w-full h-full block relative z-0"></svg>
@@ -728,6 +747,14 @@
 
             <!-- Dramatic Center Event Banner (잡았다! / 업었다! / 완주! / 특수 칸!) -->
             <div id="event-banner-container" class="absolute inset-0 pointer-events-none z-40 overflow-hidden"></div>
+          </div>
+
+          <!-- 3D 윷 던지기 결과 명패 (말판 아래 나무 테두리에 걸쳐 표시 · 말판 칸을 가리지 않음 · 클릭 통과) -->
+          <div id="yut-3d-result" aria-hidden="true">
+            <div class="lacquer-card rounded-xl sm:rounded-2xl px-2.5 py-0.5 sm:px-5 sm:py-1.5 xl:px-6 xl:py-2 border-2 border-amber-300/70 shadow-2xl flex items-center gap-1.5 sm:gap-2.5">
+              <div id="yut-3d-result-name" class="font-trad text-xl sm:text-4xl xl:text-5xl leading-none">걸!</div>
+              <div id="yut-3d-result-desc" class="text-[9px] sm:text-xs xl:text-sm text-amber-100 font-bold whitespace-nowrap">앞으로 3칸</div>
+            </div>
           </div>
         </div>
         </div>
@@ -1052,6 +1079,7 @@
 
     // Computer Yut state
     let isThrowingYut = false;
+    let throwToken = 0; // 새 게임·새 던지기마다 증가 → 늦게 도착한 이전 던지기 콜백 무시용
     let lastYutResult = null;
     let yutHistory = [];
     let yutOverlayTimer = null;
@@ -1167,11 +1195,7 @@
       }
     }
 
-    function playYutWoodClack() {
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime + 0.02;
-
+    function buildYutWoodChain(ctx) {
       // Master chain: gentle compression so the many short transients sound warm, never harsh
       const master = ctx.createGain();
       master.gain.value = 0.85;
@@ -1187,11 +1211,11 @@
       } else {
         master.connect(ctx.destination);
       }
+      return master;
+    }
 
-      const noiseBuf = getYutNoiseBuffer(ctx);
-
-      // One warm wooden clack: band-passed wood noise + short low-mid body resonance
-      const hit = (t, opts) => {
+    // One warm wooden clack: band-passed wood noise + short low-mid body resonance
+    function yutWoodHit(ctx, master, noiseBuf, t, opts) {
         const pitch = opts.pitch;       // relative pitch ~0.8–1.25
         const strength = opts.strength; // ~0.4–1
         const bright = opts.bright;     // ~0.6–1.2
@@ -1256,21 +1280,32 @@
         hp.connect(sGain);
         sGain.connect(master);
         snap.start(t, Math.random() * 0.3, 0.02);
-      };
+    }
 
-      // Irregular tumbling rhythm of the four sticks: 5 jittered clacks over ~0.45s
-      const baseTimes = [0, 0.082, 0.16, 0.262, 0.365];
+    function playYutWoodClack(opts) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const opt = opts || {};
+      const now = ctx.currentTime + 0.02;
+      const master = buildYutWoodChain(ctx);
+      const noiseBuf = getYutNoiseBuffer(ctx);
+
+      // Irregular tumbling rhythm of the four sticks: 5 jittered clacks (기본 ~0.45s, spread로 늘릴 수 있음)
+      const spread = typeof opt.spread === 'number' ? opt.spread : 0.365;
+      const baseTimes = [0, 0.082, 0.16, 0.262, 0.365].map(v => v * spread / 0.365);
       baseTimes.forEach((bt, i) => {
         const t = Math.max(now, now + bt + (Math.random() - 0.5) * 0.026);
         const strength = (i === 0 ? 0.95 : 0.68 + Math.random() * 0.3) * (i === baseTimes.length - 1 ? 0.82 : 1);
         const pitch = 0.82 + Math.random() * 0.42;
         const bright = 0.8 + Math.random() * 0.35;
-        hit(t, { pitch, strength, bright });
+        yutWoodHit(ctx, master, noiseBuf, t, { pitch, strength, bright });
       });
 
+      if (opt.rest === false) return;
+
       // Light settling 'tok' as the sticks come to rest, with a soft low thump
-      const restAt = now + 0.48 + Math.random() * 0.03;
-      hit(restAt, { pitch: 0.76, strength: 0.5, bright: 0.72 });
+      const restAt = now + spread + 0.115 + Math.random() * 0.03;
+      yutWoodHit(ctx, master, noiseBuf, restAt, { pitch: 0.76, strength: 0.5, bright: 0.72 });
       const thump = ctx.createOscillator();
       const thumpGain = ctx.createGain();
       thump.type = 'sine';
@@ -1283,6 +1318,28 @@
       thumpGain.connect(master);
       thump.start(restAt);
       thump.stop(restAt + 0.12);
+    }
+
+    // 3D 윷가락이 말판에 착지·바운스할 때의 나무 부딪힘 소리
+    function playYutBounceClack(power) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + 0.01;
+      const master = buildYutWoodChain(ctx);
+      const noiseBuf = getYutNoiseBuffer(ctx);
+      const s = Math.max(0.15, Math.min(1.1, typeof power === 'number' ? power : 0.8));
+      yutWoodHit(ctx, master, noiseBuf, now, {
+        pitch: 0.78 + Math.random() * 0.18,
+        strength: s,
+        bright: 0.78 + Math.random() * 0.22
+      });
+      if (s > 0.7) {
+        yutWoodHit(ctx, master, noiseBuf, now + 0.034 + Math.random() * 0.024, {
+          pitch: 0.92 + Math.random() * 0.16,
+          strength: s * 0.62,
+          bright: 0.86 + Math.random() * 0.18
+        });
+      }
     }
 
     function toggleSound() {
@@ -1507,6 +1564,9 @@
       }
       const yutOverlayEl = document.getElementById('yut-toss-overlay');
       if (yutOverlayEl) yutOverlayEl.classList.add('hidden');
+      // 진행 중인 3D 윷 연출도 즉시 정리
+      throwToken++;
+      try { if (window.Yut3D) window.Yut3D.reset(); } catch (e) {}
       lastYutResult = null;
       yutHistory = [];
       historyStack = [];
@@ -3497,6 +3557,56 @@
       return { name: '걸', steps: '앞으로 3칸', stepCount: 3, bonus: false, color: '#c4b5fd', badgeCls: 'bg-violet-500/20 text-violet-200 border-violet-400/40' };
     }
 
+    // 윷 결과를 게임 상태에 반영 (3D 입체 연출·2D 폴백 공통)
+    function commitYutThrow(sticks, result, holdMs) {
+      lastYutResult = { sticks, ...result };
+      yutHistory.unshift(result);
+      if (yutHistory.length > 5) yutHistory.pop();
+
+      if (result.bonus) {
+        playSound('goal');
+        spawnConfetti(90);
+      } else if (result.name === '빽도') {
+        playSound('capture');
+      } else {
+        playSound('move');
+      }
+
+      isThrowingYut = false;
+
+      // 윷/모 보너스 던지기 크레딧: 다음 던지기가 보너스로 나온 던지기를 소모하고, 윷/모면 다시 +1
+      if (yutThrowCredits > 0) yutThrowCredits--;
+      if (result.bonus) yutThrowCredits++;
+
+      // 미사용 윷 결과 큐에 추가 (예: 윷 후 도 → [윷(+4), 도(+1)])
+      pendingThrows.push({
+        id: ++throwSeq,
+        name: result.name,
+        steps: result.stepCount,
+        isBonus: !!result.bonus,
+        color: result.color,
+        badgeCls: result.badgeCls
+      });
+      if (selectedThrowId === null || !pendingThrows.some(t => t.id === selectedThrowId)) {
+        selectedThrowId = pendingThrows[0].id;
+      }
+
+      renderAll();
+
+      // 이번 윷으로 현재 팀이 움직일 말이 하나도 없으면(예: 빽도) 연출이 닫힌 뒤 자동으로 넘긴다
+      autoPassAfterOverlay = config.playMode === 'digital'
+        && state.winnerTeamId === null
+        && pendingThrows.length === 1
+        && yutThrowCredits === 0
+        && !hasAnyValidMove(state.currentTeamId, pendingThrows[0].steps);
+
+      if (holdMs > 0) {
+        yutOverlayTimer = setTimeout(() => {
+          hideYutOverlay();
+        }, holdMs);
+      }
+    }
+
     function throwComputerYut() {
       if (config.playMode !== 'digital' || isThrowingYut) return;
       if (isAutoMoveBusy()) {
@@ -3517,6 +3627,8 @@
         yutOverlayTimer = null;
       }
 
+      const token = ++throwToken;
+
       const overlay = document.getElementById('yut-toss-overlay');
       const overlaySticks = document.getElementById('overlay-yut-sticks');
       const overlayTitle = document.getElementById('overlay-yut-title');
@@ -3525,6 +3637,34 @@
 
       if (throwBtn) throwBtn.disabled = true;
 
+      // 1) Three.js 입체 연출 (말판 안 투명 캔버스). 준비 안 됐거나 실패하면 2D 폴백으로
+      if (window.Yut3D && typeof window.Yut3D.play === 'function' && window.Yut3D.isAvailable()) {
+        // 결과는 기존과 같은 확률·규칙(evaluateYutSticks)으로 먼저 정하고, 3D 윷가락이 그 결과대로 착지한다.
+        const sticks3D = [0, 1, 2, 3].map(() => Math.random() < 0.56);
+        const result3D = evaluateYutSticks(sticks3D);
+        let started3D = false;
+        try {
+          started3D = window.Yut3D.play({
+            sticks: sticks3D,
+            result: result3D,
+            onFirstLand: () => { try { playYutBounceClack(1.0); } catch (e) {} },
+            onSecondLand: () => { try { playYutBounceClack(0.55); } catch (e) {} },
+            onSettle: () => {
+              if (token !== throwToken) return;
+              commitYutThrow(sticks3D, result3D, Math.round(1800 / ((window.Yut3D && window.Yut3D.timeScale) || 1)));
+            }
+          });
+        } catch (e) {
+          started3D = false;
+        }
+        if (started3D) {
+          if (overlay) overlay.classList.add('hidden');
+          try { playYutWoodClack({ spread: 0.78, rest: false }); } catch (e) {}
+          return;
+        }
+      }
+
+      // 2) 기존 2D 오버레이 폴백 (WebGL/Three.js 불가·오프라인·?yut3d=0)
       overlay.classList.remove('hidden');
       overlayTitle.textContent = '윷 던지는 중...';
       overlayDesc.textContent = '과연 무엇이 나올까요?';
@@ -3535,63 +3675,25 @@
       playYutWoodClack();
 
       setTimeout(() => {
+        if (token !== throwToken || !isThrowingYut) return;
         const sticks = [0, 1, 2, 3].map(() => Math.random() < 0.56);
         const result = evaluateYutSticks(sticks);
-
-        lastYutResult = { sticks, ...result };
-        yutHistory.unshift(result);
-        if (yutHistory.length > 5) yutHistory.pop();
-
         overlaySticks.innerHTML = sticks
           .map((isFlat, i) => buildYutStickHTML(isFlat, i === 0, 'large', false))
           .join('');
         overlayTitle.textContent = `${result.name}!`;
         overlayDesc.textContent = result.steps;
-
-        if (result.bonus) {
-          playSound('goal');
-          spawnConfetti(90);
-        } else if (result.name === '빽도') {
-          playSound('capture');
-        } else {
-          playSound('move');
-        }
-
-        isThrowingYut = false;
-
-        // 윷/모 보너스 던지기 크레딧: 다음 던지기가 보너스로 나온 던지기를 소모하고, 윷/모면 다시 +1
-        if (yutThrowCredits > 0) yutThrowCredits--;
-        if (result.bonus) yutThrowCredits++;
-
-        // 미사용 윷 결과 큐에 추가 (예: 윷 후 도 → [윷(+4), 도(+1)])
-        pendingThrows.push({
-          id: ++throwSeq,
-          name: result.name,
-          steps: result.stepCount,
-          isBonus: !!result.bonus,
-          color: result.color,
-          badgeCls: result.badgeCls
-        });
-        if (selectedThrowId === null || !pendingThrows.some(t => t.id === selectedThrowId)) {
-          selectedThrowId = pendingThrows[0].id;
-        }
-
-        renderAll();
-
-        // 이번 윷으로 현재 팀이 움직일 말이 하나도 없으면(예: 빽도) 오버레이가 닫힌 뒤 자동으로 넘긴다
-        autoPassAfterOverlay = config.playMode === 'digital'
-          && state.winnerTeamId === null
-          && pendingThrows.length === 1
-          && yutThrowCredits === 0
-          && !hasAnyValidMove(state.currentTeamId, pendingThrows[0].steps);
-
-        yutOverlayTimer = setTimeout(() => {
-          hideYutOverlay();
-        }, 1700);
+        commitYutThrow(sticks, result, 1700);
       }, 600);
     }
 
     function hideYutOverlay() {
+      // 진행 중인 3D 연출이 있으면 결과를 커밋하고 즉시 정리 (ESC·타이머·모드 전환)
+      try {
+        if (window.Yut3D && window.Yut3D.isPlaying && window.Yut3D.isPlaying()) {
+          window.Yut3D.finishNow();
+        }
+      } catch (e) {}
       const overlay = document.getElementById('yut-toss-overlay');
       if (overlay) overlay.classList.add('hidden');
       if (yutOverlayTimer) {
@@ -3759,5 +3861,806 @@
       initGame();
     };
   </script>
+<!-- YUT3D-MODULE-START -->
+  <script type="module">
+/* =========================================================================
+ * YUT 3D — 컴퓨터 윷 모드: 말판 안 Three.js 입체 윷가락 던지기 연출
+ *   · 말판(#board-stage) 내부의 투명 캔버스(alpha)에만 렌더링, pointer-events: none
+ *   · Three.js/WebGL을 쓸 수 없으면 window.Yut3D.play()가 false를 반환 → 기존 2D 연출로 폴백
+ *   · 게임 로직이 결정한 sticks[] (true = 평평한 면이 위) 와 착지 자세가 100% 일치
+ * ========================================================================= */
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+(function () {
+  'use strict';
+
+  const STAGE = document.getElementById('board-stage');
+  if (!STAGE) return;
+
+  const CANVAS_ID = 'yut-3d-canvas';
+  const BADGE_ID = 'yut-3d-result';
+
+  /* 말판 기준 월드 좌표 (말판 비율 17 : 12) */
+  const BOARD_W = 17;
+  const BOARD_D = 12;
+
+  /* 윷가락 치수 — 말판 가로의 약 32% 길이로 크게 */
+  const STICK_LEN = 5.6;
+  const STICK_R = 0.72;
+  const STICK_TAPER = 0.26;     // 양 끝이 살짝 가늘어지는 정도
+  const STICK_GAP = 1.88;       // 착지 시 윷가락 중심 간격(겹침 방지)
+
+  /* 타이밍(초) */
+  const T_FLIGHT = 0.98;        // 던져져 첫 착지까지 체공
+  const T_BOUNCE1 = 0.30;       // 첫 번째 바운스
+  const T_BOUNCE2 = 0.17;       // 두 번째(잔) 바운스 후 정지
+  const T_SETTLE = T_FLIGHT + T_BOUNCE1 + T_BOUNCE2;
+  const HOLD_MS = 1300;         // 착지 결과를 보여 주는 시간
+  const FADE_MS = 360;          // 서서히 사라지는 시간
+
+  // 3D 연출 끄기 스위치 (?yut3d=0 → 기존 2D 연출로 폴백; 오프라인·저사양·규칙 테스트용)
+  const FORCE_2D = (() => {
+    try {
+      const v = String(new URLSearchParams(window.location.search).get('yut3d') || '').toLowerCase();
+      return v === '0' || v === 'off' || v === 'false';
+    } catch (e) { return false; }
+  })();
+
+  // 시연·검증용 슬로모션 배수 (?yut3dSlow=0.2 → 5배 느리게). 기본값 1(정상 속도)
+  const TIME_SCALE = (() => {
+    try {
+      const v = Number(new URLSearchParams(window.location.search).get('yut3dSlow'));
+      if (Number.isFinite(v) && v > 0 && v < 1) return Math.max(0.05, v);
+    } catch (e) { /* ignore */ }
+    return 1;
+  })();
+
+  let renderer = null;
+  let scene = null;
+  let camera = null;
+  let canvasEl = null;
+  let badgeEl = null;
+  let badgeNameEl = null;
+  let badgeDescEl = null;
+  let initTried = false;
+  let available = false;
+  let geos = null;
+  let flatTexBack = null;
+  const stickMeshes = [];
+  let run = null;
+  let rafId = 0;
+  let runSeq = 0;
+  let frameCount = 0;
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* 회전 각도 a일 때 윷가락 중심이 바닥에 닿지 않는 최소 높이 (yut2 물리와 동일한 원리) */
+  function groundY(a) {
+    const c = Math.cos(a);
+    return STICK_R * (c < 0 ? 1 : Math.abs(Math.sin(a)));
+  }
+
+  /* ------------------------------------------------------------------ DOM */
+  function ensureDom() {
+    if (canvasEl && canvasEl.isConnected) return;
+    canvasEl = document.getElementById(CANVAS_ID);
+    if (!canvasEl) {
+      canvasEl = document.createElement('canvas');
+      canvasEl.id = CANVAS_ID;
+      canvasEl.setAttribute('aria-hidden', 'true');
+      canvasEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:30;opacity:0;transition:opacity ' + (FADE_MS / 1000) + 's ease;';
+      const overlay = document.getElementById('yut-toss-overlay');
+      if (overlay && overlay.parentNode === STAGE) STAGE.insertBefore(canvasEl, overlay);
+      else STAGE.appendChild(canvasEl);
+    }
+    badgeEl = document.getElementById(BADGE_ID);
+    badgeNameEl = document.getElementById('yut-3d-result-name');
+    badgeDescEl = document.getElementById('yut-3d-result-desc');
+  }
+
+  /* ------------------------------------------------------------------ textures */
+  function makeTexture(w, h, draw) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function drawFlatWoodBase(ctx, W, H) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0.00, '#c38a45');
+    g.addColorStop(0.09, '#e6bd7c');
+    g.addColorStop(0.42, '#f8e0ae');
+    g.addColorStop(0.60, '#f2d397');
+    g.addColorStop(0.91, '#dfb06a');
+    g.addColorStop(1.00, '#b87c37');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // 나무결: 길이 방향으로 흐르는 물결 줄무늬
+    for (let i = 0; i < 46; i++) {
+      const yy = Math.random() * H;
+      const amp = 4 + Math.random() * 12;
+      const dark = i % 4 !== 0;
+      ctx.strokeStyle = dark
+        ? 'rgba(146, 92, 40, ' + (0.08 + Math.random() * 0.20).toFixed(3) + ')'
+        : 'rgba(255, 245, 218, ' + (0.16 + Math.random() * 0.20).toFixed(3) + ')';
+      ctx.lineWidth = 1 + Math.random() * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-10, yy);
+      ctx.bezierCurveTo(W * 0.30, yy + (Math.random() - 0.5) * amp * 2, W * 0.68, yy + (Math.random() - 0.5) * amp * 2, W + 10, yy + (Math.random() - 0.5) * amp);
+      ctx.stroke();
+    }
+    // 옹이 2개
+    for (let k = 0; k < 2; k++) {
+      const kx = W * (0.16 + Math.random() * 0.68);
+      const ky = H * (0.28 + Math.random() * 0.44);
+      for (let r = 10; r >= 2; r -= 3) {
+        ctx.strokeStyle = 'rgba(146, 92, 40, ' + (0.10 + (10 - r) * 0.03).toFixed(3) + ')';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(kx, ky, r * 2.2, r, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    // 양 끝단 둥근 모서리 음영
+    const endG = ctx.createLinearGradient(0, 0, W, 0);
+    endG.addColorStop(0, 'rgba(110, 62, 22, 0.38)');
+    endG.addColorStop(0.05, 'rgba(110, 62, 22, 0)');
+    endG.addColorStop(0.95, 'rgba(110, 62, 22, 0)');
+    endG.addColorStop(1, 'rgba(110, 62, 22, 0.38)');
+    ctx.fillStyle = endG;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawFlatMarks(ctx, W, H, isBackdo) {
+    if (isBackdo) {
+      // 빽도 표시: 0번 윷가락의 평평한 면에만 붉은 ✕ · 빽
+      ctx.save();
+      ctx.fillStyle = '#ad2118';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(110, 24, 8, 0.28)';
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 3;
+      ctx.font = '900 152px "Noto Sans KR", "Gowun Batang", sans-serif';
+      ctx.fillText('✕', W * 0.395, H * 0.52);
+      ctx.fillText('빽', W * 0.61, H * 0.54);
+      ctx.restore();
+    } else {
+      // 일반 윷가락: 기존 2D 표현처럼 나무에 새긴 3줄 표시
+      ctx.save();
+      const barW = 40;
+      const barH = H * 0.56;
+      [0.30, 0.50, 0.70].forEach((fx) => {
+        const x = W * fx - barW / 2;
+        const y = (H - barH) / 2;
+        ctx.fillStyle = 'rgba(96, 50, 18, 0.30)';
+        roundRectPath(ctx, x + 3, y + 4, barW, barH, barW / 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(92, 46, 16, 0.86)';
+        roundRectPath(ctx, x, y, barW, barH, barW / 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 226, 176, 0.28)';
+        roundRectPath(ctx, x + 7, y + 8, 8, barH - 16, 4);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+  }
+
+  function makeFlatTexture(isBackdo) {
+    return makeTexture(1024, 256, (ctx, W, H) => {
+      drawFlatWoodBase(ctx, W, H);
+      drawFlatMarks(ctx, W, H, isBackdo);
+    });
+  }
+
+  function drawBark(ctx, W, H) {
+    // x = 원통 둘레(반원), y = 윷가락 길이 방향
+    ctx.fillStyle = '#6f3b18';
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 120; i++) {
+      const x = Math.random() * W;
+      const tone = i % 3;
+      ctx.strokeStyle = tone === 0
+        ? 'rgba(44, 21, 6, ' + (0.32 + Math.random() * 0.30).toFixed(3) + ')'
+        : tone === 1
+          ? 'rgba(148, 86, 38, ' + (0.28 + Math.random() * 0.28).toFixed(3) + ')'
+          : 'rgba(190, 122, 62, ' + (0.16 + Math.random() * 0.24).toFixed(3) + ')';
+      ctx.lineWidth = 1 + Math.random() * 5;
+      ctx.beginPath();
+      ctx.moveTo(x, -12);
+      ctx.bezierCurveTo(x + (Math.random() - 0.5) * 26, H * 0.33, x + (Math.random() - 0.5) * 26, H * 0.66, x + (Math.random() - 0.5) * 12, H + 12);
+      ctx.stroke();
+    }
+    // 껍질 옹이 결
+    for (let k = 0; k < 3; k++) {
+      const kx = W * (0.16 + Math.random() * 0.68);
+      const ky = H * (0.12 + Math.random() * 0.76);
+      for (let r = 16; r >= 3; r -= 4) {
+        ctx.strokeStyle = 'rgba(38, 18, 5, ' + (0.22 + (16 - r) * 0.025).toFixed(3) + ')';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(kx, ky, r * 0.7, r * 1.8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    // 둘레 양끝(평평한 면과 만나는 모서리) 어두운 음영
+    const eg = ctx.createLinearGradient(0, 0, W, 0);
+    eg.addColorStop(0, 'rgba(24, 11, 3, 0.62)');
+    eg.addColorStop(0.12, 'rgba(24, 11, 3, 0)');
+    eg.addColorStop(0.88, 'rgba(24, 11, 3, 0)');
+    eg.addColorStop(1, 'rgba(24, 11, 3, 0.62)');
+    ctx.fillStyle = eg;
+    ctx.fillRect(0, 0, W, H);
+    // 둥근 등마루의 부드러운 윤기
+    const hg = ctx.createLinearGradient(0, 0, W, 0);
+    hg.addColorStop(0.30, 'rgba(255, 196, 132, 0)');
+    hg.addColorStop(0.50, 'rgba(255, 202, 146, 0.16)');
+    hg.addColorStop(0.70, 'rgba(255, 196, 132, 0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function makeBarkTexture() {
+    const t = makeTexture(512, 512, drawBark);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+
+  function makeCapTexture() {
+    return makeTexture(128, 128, (ctx, W, H) => {
+      ctx.fillStyle = '#e3ba80';
+      ctx.fillRect(0, 0, W, H);
+      // 나뭇결 단면: 평평한 면 쪽(반원 지름)에서 자란 나이테
+      const cx = W / 2;
+      const cy = H;
+      for (let r = 8; r < 96; r += 8) {
+        ctx.strokeStyle = r % 16 === 0 ? 'rgba(134, 84, 36, 0.48)' : 'rgba(168, 112, 54, 0.36)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, Math.PI, Math.PI * 2);
+        ctx.stroke();
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ scene */
+  function buildGeometry() {
+    const shell = new THREE.CylinderGeometry(STICK_R, STICK_R, STICK_LEN, 22, 12, true, 0, Math.PI);
+    shell.rotateZ(Math.PI / 2); // 반원통의 둥근 등이 +Y(위)를 향하도록
+
+    const flat = new THREE.PlaneGeometry(STICK_LEN, STICK_R * 2, 14, 1);
+    flat.rotateX(Math.PI / 2); // 평평한 면: 로컬 -Y(아래)를 향함
+
+    const taper = (geo) => {
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const t = Math.min(1, Math.abs(x) / (STICK_LEN / 2));
+        const k = 1 - STICK_TAPER * Math.pow(t, 2.2);
+        pos.setY(i, pos.getY(i) * k);
+        pos.setZ(i, pos.getZ(i) * k);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    };
+    taper(shell);
+    taper(flat);
+
+    const endR = STICK_R * (1 - STICK_TAPER);
+    const capA = new THREE.CircleGeometry(endR, 18, 0, Math.PI);
+    capA.rotateY(Math.PI / 2);
+    capA.translate(STICK_LEN / 2 - 0.004, 0, 0);
+    const capB = new THREE.CircleGeometry(endR, 18, 0, Math.PI);
+    capB.rotateY(-Math.PI / 2);
+    capB.translate(-STICK_LEN / 2 + 0.004, 0, 0);
+    return { shell, flat, capA, capB };
+  }
+
+  function ensureInit() {
+    if (initTried) return available;
+    initTried = true;
+    ensureDom();
+    if (FORCE_2D) { available = false; return false; }
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: canvasEl, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      const gl = renderer.getContext();
+      if (!gl) throw new Error('WebGL context unavailable');
+
+      renderer.setClearColor(0x000000, 0);
+      let rendererName = '';
+      try {
+        const dbgExt = gl.getExtension('WEBGL_debug_renderer_info');
+        if (dbgExt) rendererName = String(gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '');
+      } catch (e) { /* ignore */ }
+      // 소프트웨어 렌더러(헤드리스 테스트 등)에서는 픽셀 비율을 1로 낮춰 프레임 확보
+      const softGL = /swiftshader|llvmpipe|software/i.test(rendererName);
+      renderer.setPixelRatio(softGL ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(34, BOARD_W / BOARD_D, 0.5, 90);
+      camera.position.set(0, 15.05, 10.72);
+      camera.lookAt(0, 0.18, -0.1);
+
+      // 조명: 따뜻한 한지 빛 + 차가운 채움광 + 뒤쪽 림라이트로 입체 윤곽
+      scene.add(new THREE.HemisphereLight(0xfff4e0, 0x9a6a3c, 0.95));
+      const key = new THREE.DirectionalLight(0xfff1d6, 2.5);
+      key.position.set(-7.5, 10.6, 6.2);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.camera.left = -10;
+      key.shadow.camera.right = 10;
+      key.shadow.camera.top = 8.5;
+      key.shadow.camera.bottom = -8.5;
+      key.shadow.camera.near = 1;
+      key.shadow.camera.far = 40;
+      key.shadow.bias = -0.0006;
+      key.shadow.normalBias = 0.04;
+      key.shadow.radius = 3;
+      key.target.position.set(0, 0, 0);
+      scene.add(key, key.target);
+
+      const fill = new THREE.DirectionalLight(0xc2d7ff, 0.65);
+      fill.position.set(7, 7, 8);
+      scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffdfae, 1.0);
+      rim.position.set(3, 6, -9);
+      scene.add(rim);
+
+      // 말판 위로 떨어지는 부드러운 그림자만 그리는 투명 바닥
+      const shadowMat = new THREE.ShadowMaterial({ color: 0x2a1305, opacity: 0.38 });
+      shadowMat.depthWrite = false;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(26, 22), shadowMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = 0.002;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // 텍스처와 재질
+      const flatTexRegular = makeFlatTexture(false);
+      flatTexBack = makeFlatTexture(true);
+      const barkTex = makeBarkTexture();
+      const capTex = makeCapTexture();
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          try {
+            if (!flatTexBack) return;
+            drawFlatWoodBase(flatTexBack.image.getContext('2d'), 1024, 256);
+            drawFlatMarks(flatTexBack.image.getContext('2d'), 1024, 256, true);
+            flatTexBack.needsUpdate = true;
+          } catch (e) { /* ignore */ }
+        }).catch(() => {});
+      }
+
+      const barkMat = new THREE.MeshPhysicalMaterial({ map: barkTex, roughness: 0.44, metalness: 0.02, clearcoat: 0.28, clearcoatRoughness: 0.42 });
+      const capMat = new THREE.MeshStandardMaterial({ map: capTex, roughness: 0.72, metalness: 0.0 });
+      const flatMatRegular = new THREE.MeshStandardMaterial({ map: flatTexRegular, roughness: 0.58, metalness: 0.0 });
+      const flatMatBack = new THREE.MeshStandardMaterial({ map: flatTexBack, roughness: 0.58, metalness: 0.0 });
+
+      geos = buildGeometry();
+      for (let i = 0; i < 4; i++) {
+        const grp = new THREE.Group();
+        const shellMesh = new THREE.Mesh(geos.shell, barkMat);
+        const flatMesh = new THREE.Mesh(geos.flat, i === 0 ? flatMatBack : flatMatRegular);
+        const capA = new THREE.Mesh(geos.capA, capMat);
+        const capB = new THREE.Mesh(geos.capB, capMat);
+        [shellMesh, flatMesh, capA, capB].forEach((m) => { m.castShadow = true; });
+        flatMesh.receiveShadow = true;
+        grp.add(shellMesh, flatMesh, capA, capB);
+        grp.rotation.order = 'YXZ';
+        grp.visible = false;
+        scene.add(grp);
+        stickMeshes.push(grp);
+      }
+
+      canvasEl.addEventListener('webglcontextlost', (ev) => {
+        ev.preventDefault();
+        available = false;
+        try {
+          if (run && !run.settled) settleRun(run, true);
+        } catch (e) { /* ignore */ }
+        cancelRun();
+      }, false);
+
+      if (window.ResizeObserver) {
+        try {
+          new ResizeObserver(() => {
+            fit();
+            if (run && renderer && scene && camera) {
+              try { renderer.render(scene, camera); } catch (e) { /* ignore */ }
+            }
+          }).observe(STAGE);
+        } catch (e) { /* ignore */ }
+      }
+      window.addEventListener('resize', fit);
+
+      available = true;
+      fit();
+    } catch (err) {
+      available = false;
+      try { if (renderer && renderer.dispose) renderer.dispose(); } catch (e) { /* ignore */ }
+      renderer = null;
+    }
+    return available;
+  }
+
+  function fit() {
+    if (!renderer || !camera) return;
+    const w = STAGE.clientWidth;
+    const h = STAGE.clientHeight;
+    if (w < 2 || h < 2) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+
+  /* ------------------------------------------------------------------ badge */
+  function showBadge(result) {
+    if (!badgeEl) return;
+    if (badgeNameEl) {
+      badgeNameEl.textContent = (result && result.name ? result.name : '') + '!';
+      badgeNameEl.style.color = (result && result.color) ? result.color : '#fcd34d';
+    }
+    if (badgeDescEl) badgeDescEl.textContent = result && result.steps ? result.steps : '';
+    badgeEl.style.opacity = '1';
+    badgeEl.style.transform = 'translate(-50%, 0) scale(1)';
+  }
+
+  function hideBadge() {
+    if (!badgeEl) return;
+    badgeEl.style.opacity = '0';
+    badgeEl.style.transform = 'translate(-50%, 6px) scale(0.72)';
+  }
+
+  /* ------------------------------------------------------------------ run control */
+  function clearTimers(r) {
+    if (!r) return;
+    if (r.holdTimer) { clearTimeout(r.holdTimer); r.holdTimer = 0; }
+    if (r.fadeTimer) { clearTimeout(r.fadeTimer); r.fadeTimer = 0; }
+  }
+
+  function resetSticksVisual() {
+    for (const m of stickMeshes) m.visible = false;
+    if (renderer && scene && camera) {
+      try {
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear();
+      } catch (e) { /* ignore */ }
+    }
+    if (canvasEl) canvasEl.style.opacity = '0';
+    hideBadge();
+  }
+
+  function cancelRun() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (run) {
+      clearTimers(run);
+      run = null;
+    }
+    resetSticksVisual();
+  }
+
+  /* 현재 run을 즉시 최종 자세로 정리하고(결과 커밋 콜백 1회 호출) 연출을 끝낸다 */
+  function settleRun(r, silentVisual) {
+    if (!r || r.settled) return;
+    r.settled = true;
+    for (const p of r.plans) placeRest(p);
+    if (renderer && scene && camera) {
+      try { renderer.render(scene, camera); } catch (e) { /* ignore */ }
+    }
+    if (r.stage < 3) {
+      r.stage = 3;
+      if (typeof r.opts.onSettle === 'function') {
+        try { r.opts.onSettle(); } catch (e) { /* ignore */ }
+      }
+    }
+    if (silentVisual) return;
+    showBadge(r.opts.result);
+    r.holdTimer = setTimeout(() => {
+      r.holdTimer = 0;
+      if (run !== r) return;
+      if (canvasEl) canvasEl.style.opacity = '0';
+      hideBadge();
+      r.fadeTimer = setTimeout(() => {
+        r.fadeTimer = 0;
+        if (run !== r) return;
+        // 마지막 장면 정리 후 루프 종료
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        for (const m of stickMeshes) m.visible = false;
+        run = null;
+        if (typeof r.opts.onFinished === 'function') {
+          try { r.opts.onFinished(); } catch (e) { /* ignore */ }
+        }
+      }, FADE_MS);
+    }, Math.round(HOLD_MS / TIME_SCALE));
+  }
+
+  function placeRest(p) {
+    const g = groundY(p.endRot);
+    p.mesh.position.set(p.xT, g, p.zT);
+    p.mesh.rotation.set(p.endRot, p.yaw, 0);
+  }
+
+  /* ------------------------------------------------------------------ play */
+  function play(opts) {
+    try {
+      ensureDom();
+      if (!ensureInit()) return false;
+      fit();
+
+      // 이전 연출이 남아 있으면 즉시 정리 (연속 던지기)
+      cancelRun();
+
+      const flags = (opts && Array.isArray(opts.sticks)) ? opts.sticks.map(Boolean) : [true, false, false, false];
+      const id = ++runSeq;
+
+      // 착지 배치: 가운데 영역에 4개가 서로 겹치지 않게 나란히
+      const commonYaw = rnd(-0.14, 0.14);
+      const centerX = rnd(-0.5, 0.5);
+      const centerZ = rnd(-0.06, 0.06);
+      const slots = [0, 1, 2, 3];
+      for (let i = slots.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = slots[i]; slots[i] = slots[j]; slots[j] = t;
+      }
+
+      const plans = [];
+      for (let i = 0; i < 4; i++) {
+        const mesh = stickMeshes[i];
+        const slot = slots[i] - 1.5; // -1.5, -0.5, 0.5, 1.5
+        const xT = centerX + slot * 0.10 + rnd(-0.38, 0.38);
+        const zT = centerZ + slot * STICK_GAP + rnd(-0.05, 0.05);
+        const yaw = commonYaw + rnd(-0.055, 0.055);
+        const flat = flags[i];
+        const endRot = flat ? Math.PI : 0;
+        const spinDir = Math.random() < 0.5 ? -1 : 1;
+        const spinTurns = 2 + Math.floor(Math.random() * 3); // 2~4바퀴 공중 회전
+        const spin = spinDir * Math.PI * 2 * spinTurns;
+        const roll = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.95);
+        const yaw0 = rnd(-0.95, 0.95);
+        const a0 = endRot + spin;
+        const y0 = groundY(a0) + rnd(0.18, 0.34);
+        // 말판 아래쪽(가까운 변) 안쪽에서 힘차게 솟구쳐 중앙으로 날아온다
+        const x0 = xT * 0.55 + slot * 0.34 + rnd(-0.15, 0.15);
+        const z0 = 2.50 - Math.abs(slot) * 0.06 + rnd(-0.16, 0.20);
+        const slideX = rnd(-0.15, 0.15);
+        const slideZ = rnd(-0.08, 0.08);
+        // 첫 접지점은 최종 위치에서 살짝 미끄러진 지점 → 바운스 동안 제자리로
+        const xL = xT + slideX;
+        const zL = zT + slideZ;
+        const apex = rnd(2.9, 3.5);
+        const p = {
+          mesh, flat, endRot, spin, roll, yaw, yaw0,
+          x0, y0, z0, a0,
+          xL, zL, xT, zT,
+          slideX, slideZ,
+          apex,
+          hop1: rnd(0.38, 0.56),
+          hop2: rnd(0.09, 0.14),
+        };
+        plans.push(p);
+        mesh.visible = true;
+        applyPose(p, 0);
+      }
+
+      run = {
+        id,
+        plans,
+        opts: opts || {},
+        start: performance.now(),
+        settled: false,
+        stage: 0,
+        holdTimer: 0,
+        fadeTimer: 0,
+      };
+      hideBadge();
+      canvasEl.style.opacity = '1';
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      lastTs = run.start;
+      renderer.render(scene, camera);
+      rafId = requestAnimationFrame(tick);
+      return true;
+    } catch (err) {
+      try { cancelRun(); } catch (e) { /* ignore */ }
+      return false;
+    }
+  }
+
+  let lastTs = 0;
+  function tick(ts) {
+    rafId = 0;
+    const r = run;
+    if (!r) return;
+    try {
+      const t = ((ts - r.start) / 1000) * TIME_SCALE;
+      const clampedT = Math.max(0, t);
+      for (const p of r.plans) applyPose(p, clampedT);
+
+      if (clampedT >= T_FLIGHT && r.stage < 1) {
+        r.stage = 1;
+        if (typeof r.opts.onFirstLand === 'function') {
+          try { r.opts.onFirstLand(); } catch (e) { /* ignore */ }
+        }
+      }
+      if (clampedT >= T_FLIGHT + T_BOUNCE1 && r.stage < 2) {
+        r.stage = 2;
+        if (typeof r.opts.onSecondLand === 'function') {
+          try { r.opts.onSecondLand(); } catch (e) { /* ignore */ }
+        }
+      }
+      if (clampedT >= T_SETTLE && r.stage < 3) {
+        for (const p of r.plans) placeRest(p);
+        renderer.render(scene, camera);
+        settleRun(r, false);
+        // fade가 끝날 때까지는 계속 렌더 (정지 화면 유지)
+      } else {
+        renderer.render(scene, camera);
+      }
+      frameCount++;
+      if (run === r) rafId = requestAnimationFrame(tick);
+    } catch (err) {
+      try { settleRun(r, false); } catch (e) { /* ignore */ }
+      if (run && !run.settled) cancelRun();
+    }
+  }
+
+  function applyPose(p, t) {
+    const m = p.mesh;
+    if (t < T_FLIGHT) {
+      const f = clamp(t / T_FLIGHT, 0, 1);
+      const a = p.endRot + p.spin * Math.pow(1 - f, 1.7);
+      const y = groundY(a) + (p.y0 - groundY(p.a0)) * (1 - f) + 4 * p.apex * f * (1 - f);
+      m.position.set(lerp(p.x0, p.xL, f), y, lerp(p.z0, p.zL, f));
+      m.rotation.set(a, p.yaw + p.yaw0 * (1 - f), p.roll * Math.pow(1 - f, 2.2));
+      return;
+    }
+    const tb = t - T_FLIGHT;
+    if (tb < T_BOUNCE1) {
+      const k = tb / T_BOUNCE1;
+      const wob = Math.sin(k * Math.PI * 2) * 0.085 * (1 - k);
+      const a = p.endRot + wob;
+      m.position.set(p.xT + p.slideX * (1 - k), groundY(a) + 4 * p.hop1 * k * (1 - k), p.zT + p.slideZ * (1 - k));
+      m.rotation.set(a, p.yaw, p.roll * 0.10 * (1 - k) * Math.sin(k * Math.PI));
+      return;
+    }
+    if (tb < T_BOUNCE1 + T_BOUNCE2) {
+      const k = (tb - T_BOUNCE1) / T_BOUNCE2;
+      const wob = Math.sin(k * Math.PI) * 0.035 * (1 - k);
+      const a = p.endRot + wob;
+      m.position.set(p.xT, groundY(a) + 4 * p.hop2 * k * (1 - k), p.zT);
+      m.rotation.set(a, p.yaw, 0);
+      return;
+    }
+    placeRest(p);
+  }
+
+  /* 즉시 연출을 끝내고(결과 커밋 포함) 숨긴다 — ESC/초기화/모드 전환용 */
+  function finishNow() {
+    const r = run;
+    if (!r) {
+      resetSticksVisual();
+      return false;
+    }
+    if (!r.settled) settleRun(r, true);
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    clearTimers(r);
+    run = null;
+    resetSticksVisual();
+    return true;
+  }
+
+  function reset() {
+    cancelRun();
+    runSeq++;
+  }
+
+  /* ------------------------------------------------------------------ debug/test API */
+  function isPlaying() { return !!run; }
+  function isSettled() { return !!(run && run.settled); }
+  function getLandingFaces() {
+    if (!run) return null;
+    // 실제 메시의 회전값으로 위를 향한 면을 판정: 평평한 면의 로컬 법선(0,-1,0)이 +Y를 보면 flat
+    return run.plans.map((p) => -Math.cos(p.mesh.rotation.x) > 0.5);
+  }
+  function getScreenBounds() {
+    if (!run || !renderer || !camera) return null;
+    const w = renderer.domElement.clientWidth;
+    const h = renderer.domElement.clientHeight;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const v = new THREE.Vector3();
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    for (const p of run.plans) {
+      if (!p.mesh.visible) continue;
+      p.mesh.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry || !obj.geometry.attributes.position) return;
+        const pos = obj.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(obj.matrixWorld).project(camera);
+          const px = (v.x * 0.5 + 0.5) * w;
+          const py = (-v.y * 0.5 + 0.5) * h;
+          if (px < minX) minX = px;
+          if (px > maxX) maxX = px;
+          if (py < minY) minY = py;
+          if (py > maxY) maxY = py;
+        }
+      });
+    }
+    return {
+      minX, maxX, minY, maxY, width: w, height: h,
+      inside: minX >= 0 && maxX <= w && minY >= 0 && maxY <= h,
+    };
+  }
+  function getDebugState() {
+    const cr = canvasEl ? canvasEl.getBoundingClientRect() : null;
+    const sr = STAGE.getBoundingClientRect();
+    return {
+      playing: !!run,
+      settled: !!(run && run.settled),
+      frameCount,
+      t: run ? ((performance.now() - run.start) / 1000) * TIME_SCALE : null,
+      rotationX: run ? run.plans.map((p) => p.mesh.rotation.x) : null,
+      faceUps: getLandingFaces(),
+      canvasRect: cr ? { x: cr.x, y: cr.y, w: cr.width, h: cr.height } : null,
+      stageRect: { x: sr.x, y: sr.y, w: sr.width, h: sr.height },
+      pointerEvents: canvasEl ? getComputedStyle(canvasEl).pointerEvents : null,
+      canvasOpacity: canvasEl ? canvasEl.style.opacity : null,
+    };
+  }
+
+  window.Yut3D = {
+    play,
+    finishNow,
+    reset,
+    hide: reset,
+    isPlaying,
+    isSettled,
+    getLandingFaces,
+    getScreenBounds,
+    getDebugState,
+    isAvailable: () => ensureInit(),
+    timeScale: TIME_SCALE,
+    timings: { T_FLIGHT, T_BOUNCE1, T_BOUNCE2, T_SETTLE, HOLD_MS, FADE_MS, TIME_SCALE },
+  };
+  window.__yut3dModuleLoaded = true;
+
+  // 첫 던지기 때 렌더러·텍스처를 만드느라 늦지 않도록 페이지 로드 뒤 미리 준비
+  function warmUp() { try { if (!FORCE_2D) ensureInit(); } catch (e) { /* ignore */ } }
+  if (document.readyState === 'complete') setTimeout(warmUp, 250);
+  else window.addEventListener('load', () => setTimeout(warmUp, 250), { once: true });
+})();
+
+  </script>
+  <!-- YUT3D-MODULE-END -->
 </body>
 </html>
