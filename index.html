@@ -442,6 +442,170 @@
       text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
     }
 
+    /* 윷·모 보너스 결과 명패 — 크게 강조 + 금빛(윷) / 자주·오색빛(모) 발광 */
+    #yut-3d-result-card { transform-origin: 50% 60%; }
+    @keyframes yutBonusCardPop {
+      0%   { transform: scale(0.82); }
+      45%  { transform: scale(1.17); }
+      70%  { transform: scale(0.98); }
+      100% { transform: scale(1); }
+    }
+    @keyframes yutBonusGlowGold {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(255, 231, 130, 0.55), 0 0 26px 8px rgba(255, 191, 36, 0.62), 0 14px 34px rgba(0, 0, 0, 0.55); }
+      50%      { box-shadow: 0 0 0 4px rgba(255, 240, 170, 0.85), 0 0 46px 16px rgba(255, 180, 20, 0.85), 0 14px 34px rgba(0, 0, 0, 0.55); }
+    }
+    @keyframes yutBonusGlowMo {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(240, 171, 252, 0.6), 0 0 28px 9px rgba(217, 70, 239, 0.62), 0 0 44px 14px rgba(255, 209, 102, 0.32), 0 14px 34px rgba(0, 0, 0, 0.55); }
+      50%      { box-shadow: 0 0 0 4px rgba(250, 215, 255, 0.9), 0 0 48px 18px rgba(217, 70, 239, 0.85), 0 0 70px 26px rgba(255, 209, 102, 0.55), 0 14px 34px rgba(0, 0, 0, 0.55); }
+    }
+    #yut-3d-result.is-bonus #yut-3d-result-card {
+      animation: yutBonusCardPop 0.62s cubic-bezier(0.22, 1.25, 0.36, 1) both, yutBonusGlowGold 0.95s ease-in-out 0.15s infinite;
+      border-width: 3px;
+    }
+    #yut-3d-result.is-yut #yut-3d-result-card { border-color: #fde047; }
+    #yut-3d-result.is-mo #yut-3d-result-card {
+      animation: yutBonusCardPop 0.62s cubic-bezier(0.22, 1.25, 0.36, 1) both, yutBonusGlowMo 0.95s ease-in-out 0.15s infinite;
+      border-color: #f0abfc;
+    }
+    #yut-3d-result.is-bonus #yut-3d-result-name { display: inline-block; transform: scale(1.16); margin-right: 0.18rem; }
+    #yut-3d-result.is-bonus #yut-3d-result-desc { font-weight: 900; letter-spacing: 0.01em; }
+    #yut-3d-result.is-bonus::before,
+    #yut-3d-result.is-bonus::after {
+      position: absolute;
+      top: 50%;
+      font-size: 1.35rem;
+      line-height: 1;
+      pointer-events: none;
+      filter: drop-shadow(0 0 6px rgba(255, 210, 90, 0.9));
+      animation: yutBonusSpark 0.9s ease-out infinite;
+      content: '✨';
+    }
+    #yut-3d-result.is-bonus::before { left: -1.7rem; }
+    #yut-3d-result.is-bonus::after { right: -1.7rem; animation-delay: 0.35s; }
+    @keyframes yutBonusSpark {
+      0%   { opacity: 0; transform: translateY(-10%) scale(0.6) rotate(-15deg); }
+      35%  { opacity: 1; transform: translateY(-70%) scale(1.15) rotate(8deg); }
+      100% { opacity: 0; transform: translateY(-130%) scale(0.8) rotate(20deg); }
+    }
+    @media (max-width: 640px) {
+      #yut-3d-result.is-bonus::before { left: -1.05rem; font-size: 0.95rem; }
+      #yut-3d-result.is-bonus::after { right: -1.05rem; font-size: 0.95rem; }
+      #yut-3d-result.is-bonus #yut-3d-result-name { transform: scale(1.05); }
+    }
+
+    /* 윷·모가 터질 때 말판이 가볍게 울리는 미세 진동 (0.38초 1회, 멀미 나지 않는 강도) */
+    #board-stage {
+      --yut-shake: 4px;
+    }
+    @keyframes yutBoardShake {
+      0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+      12%  { transform: translate3d(calc(var(--yut-shake) * -1), calc(var(--yut-shake) * 0.5), 0) rotate(-0.25deg); }
+      25%  { transform: translate3d(calc(var(--yut-shake) * 0.75), calc(var(--yut-shake) * -0.5), 0) rotate(0.22deg); }
+      40%  { transform: translate3d(calc(var(--yut-shake) * -0.75), calc(var(--yut-shake) * -0.25), 0) rotate(-0.16deg); }
+      55%  { transform: translate3d(calc(var(--yut-shake) * 0.5), calc(var(--yut-shake) * 0.5), 0) rotate(0.12deg); }
+      70%  { transform: translate3d(calc(var(--yut-shake) * -0.375), calc(var(--yut-shake) * 0.25), 0) rotate(-0.08deg); }
+      85%  { transform: translate3d(calc(var(--yut-shake) * 0.25), calc(var(--yut-shake) * -0.25), 0) rotate(0.05deg); }
+      100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    }
+    #board-stage.yut-board-shake { animation: yutBoardShake 0.38s ease-out 1; will-change: transform; }
+    @media (max-width: 640px) {
+      #board-stage { --yut-shake: 2.4px; }
+    }
+
+    /* 말판 중앙 큰 윷 던지기 버튼 + × 닫기 (컴퓨터 윷 모드 전용) */
+    #center-throw-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 34;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      padding: 10px;
+    }
+    #center-throw-wrap.hidden { display: none; }
+    .center-throw-box {
+      position: relative;
+      pointer-events: auto;
+      max-width: 92%;
+      animation: centerThrowIn 0.34s cubic-bezier(0.22, 1.36, 0.36, 1) both;
+    }
+    #btn-center-throw {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.12rem;
+      padding: 0.82rem 2.15rem 0.72rem;
+      border-radius: 9999px;
+      border: 3px solid rgba(255, 251, 235, 0.92);
+      background: linear-gradient(135deg, #fef08a 0%, #fbbf24 30%, #f59e0b 56%, #fde047 78%, #d97706 100%);
+      color: #1e1305;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.3rem, 1.05vw + 0.9rem, 2rem);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.32), 0 0 30px 9px rgba(250, 204, 21, 0.55), 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -4px 8px rgba(146, 64, 14, 0.35);
+      animation: centerThrowPulse 1.7s ease-in-out 0.4s infinite;
+      transition: transform 0.14s ease, filter 0.14s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    #btn-center-throw:hover { filter: brightness(1.07); transform: scale(1.03); }
+    #btn-center-throw:active { transform: scale(0.96); }
+    #btn-center-throw .center-throw-sub {
+      font-size: 0.46em;
+      font-weight: 700;
+      opacity: 0.72;
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+    }
+    #btn-center-throw-close {
+      position: absolute;
+      top: -10px;
+      right: -10px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1e152f;
+      color: #fde68a;
+      border: 2px solid #fbbf24;
+      font-size: 1rem;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55), 0 0 12px rgba(251, 191, 36, 0.5);
+      transition: transform 0.12s ease, background 0.12s ease, color 0.12s ease;
+      z-index: 2;
+    }
+    #btn-center-throw-close:hover { background: #be123c; color: #fff; transform: scale(1.1); }
+    #btn-center-throw-close:active { transform: scale(0.92); }
+    @keyframes centerThrowIn {
+      0%   { opacity: 0; transform: scale(0.78) translateY(8px); }
+      62%  { opacity: 1; transform: scale(1.06) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes centerThrowPulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.32), 0 0 26px 8px rgba(250, 204, 21, 0.5), 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -4px 8px rgba(146, 64, 14, 0.35); }
+      50%      { box-shadow: 0 0 0 6px rgba(253, 224, 71, 0.42), 0 0 42px 16px rgba(250, 204, 21, 0.78), 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -4px 8px rgba(146, 64, 14, 0.35); }
+    }
+    @media (max-width: 640px) {
+      #btn-center-throw { padding: 0.62rem 1.45rem 0.54rem; border-width: 2.5px; font-size: clamp(1.28rem, 4.6vw, 1.5rem); }
+      #btn-center-throw-close { width: 32px; height: 32px; top: -10px; right: -8px; font-size: 0.95rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #btn-center-throw, .center-throw-box, #yut-3d-result.is-bonus #yut-3d-result-card,
+      #yut-3d-result.is-bonus::before, #yut-3d-result.is-bonus::after { animation: none !important; }
+      #board-stage.yut-board-shake { animation: none !important; }
+    }
+
     /* Special Space Auto-Move FX: square glow ring + piece pulse + landing pop */
     @keyframes specialRingExpand {
       0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
@@ -724,8 +888,21 @@
             <!-- Pieces Layer -->
             <div id="pieces-layer" class="absolute inset-0 z-20 pointer-events-none"></div>
 
+            <!-- 말판 중앙 큰 윷 던지기 버튼 (컴퓨터 윷 모드 전용 · ×로 닫으면 말 이동을 방해하지 않음) -->
+            <div id="center-throw-wrap" class="hidden" aria-hidden="true">
+              <div class="center-throw-box">
+                <button id="btn-center-throw" type="button" onclick="throwComputerYut()" title="윷 던지기 (Space)">
+                  <span id="center-throw-label">🎲 윷 던지기</span>
+                  <span id="center-throw-sublabel" class="center-throw-sub">Space 키로도 던지기</span>
+                </button>
+                <button id="btn-center-throw-close" type="button" tabindex="-1" onclick="event.stopPropagation(); closeCenterThrow();"
+                  aria-label="중앙 던지기 버튼 닫기" title="닫기 — 말을 먼저 옮길 수 있어요">✕</button>
+              </div>
+            </div>
+
             <!-- Dramatic Computer Yut Toss Overlay -->
-            <div id="yut-toss-overlay" onclick="hideYutOverlay()"
+            <div id="yut-toss-overlay"
+              onclick="hideYutOverlay()" onclick="hideYutOverlay()"
               class="hidden absolute inset-0 z-[35] flex items-center justify-center bg-black/50 backdrop-blur-[2px] cursor-pointer">
               <div class="lacquer-card rounded-3xl px-8 py-6 xl:px-12 xl:py-8 border-2 border-amber-300/75 shadow-2xl flex flex-col items-center gap-5 max-w-[90%]">
                 <div id="overlay-yut-sticks" class="flex items-center justify-center gap-5 xl:gap-7 py-2">
@@ -751,7 +928,7 @@
 
           <!-- 3D 윷 던지기 결과 명패 (말판 아래 나무 테두리에 걸쳐 표시 · 말판 칸을 가리지 않음 · 클릭 통과) -->
           <div id="yut-3d-result" aria-hidden="true">
-            <div class="lacquer-card rounded-xl sm:rounded-2xl px-2.5 py-0.5 sm:px-5 sm:py-1.5 xl:px-6 xl:py-2 border-2 border-amber-300/70 shadow-2xl flex items-center gap-1.5 sm:gap-2.5">
+            <div id="yut-3d-result-card" class="lacquer-card rounded-xl sm:rounded-2xl px-2.5 py-0.5 sm:px-5 sm:py-1.5 xl:px-6 xl:py-2 border-2 border-amber-300/70 shadow-2xl flex items-center gap-1.5 sm:gap-2.5">
               <div id="yut-3d-result-name" class="font-trad text-xl sm:text-4xl xl:text-5xl leading-none">걸!</div>
               <div id="yut-3d-result-desc" class="text-[9px] sm:text-xs xl:text-sm text-amber-100 font-bold whitespace-nowrap">앞으로 3칸</div>
             </div>
@@ -1092,6 +1269,9 @@
     let yutThrowCredits = 0;
     // 윷 던지기 오버레이가 닫힌 뒤 자동으로 턴을 넘길지 여부 (이동할 말이 없는 윷 결과)
     let autoPassAfterOverlay = false;
+    // 말판 중앙 큰 던지기 버튼을 사용자가 ×로 닫았는지 (다음 턴·새 윷/모 보너스·새 게임에서 다시 표시)
+    let centerThrowDismissed = false;
+    let yutShakeTimer = null;
 
     // Special-space auto-move state
     const SPECIAL_AUTO_MOVE_DELAY_MS = 800;   // 특수 칸 도착 연출(배너·발광) 뒤 자동 이동까지 대기
@@ -1192,6 +1372,20 @@
         [523, 659, 784, 1046].forEach((f, i) => {
           playTone(f, i * 0.11, 0.35, 0.2, 'triangle');
         });
+      } else if (type === 'bonusYut') {
+        // 윷: 밝은 금빛 팡파르 — 따뜻한 종 + 상승 4음 + 반짝이는 고음 (과하게 크지 않게)
+        playTone(196, 0, 0.55, 0.16, 'sine', 146);
+        [523, 659, 784, 1046].forEach((f, i) => playTone(f, i * 0.075, 0.23, 0.18, 'triangle'));
+        playTone(1046, 0.30, 0.48, 0.11, 'sine');
+        playTone(1568, 0.30, 0.52, 0.12, 'sine', 1318);
+        [2093, 2637, 2093].forEach((f, i) => playTone(f, 0.36 + i * 0.065, 0.10, 0.045, 'sine'));
+      } else if (type === 'bonusMo') {
+        // 모: 한 단계 더 웅장하게 — 낮은 북소리 + 종 + 5음 상승 + 찬란한 고음 아르페지오
+        playTone(147, 0, 0.22, 0.22, 'sine', 98);
+        playTone(196, 0.02, 0.62, 0.16, 'sine', 130);
+        [523, 659, 784, 988, 1046, 1318].forEach((f, i) => playTone(f, 0.05 + i * 0.068, 0.28, 0.16, 'triangle'));
+        [1568, 2093, 2637].forEach((f, i) => playTone(f, 0.50 + i * 0.06, 0.20, 0.065, 'sine'));
+        playTone(1046, 0.52, 0.62, 0.11, 'sine');
       }
     }
 
@@ -1581,6 +1775,10 @@
       yutThrowCredits = 0;
       isThrowingYut = false;
       autoPassAfterOverlay = false;
+      centerThrowDismissed = false; // 새 게임 → 중앙 던지기 버튼 다시 표시
+      if (yutShakeTimer) { clearTimeout(yutShakeTimer); yutShakeTimer = null; }
+      const stageEl = document.getElementById('board-stage');
+      if (stageEl) stageEl.classList.remove('yut-board-shake');
 
       for (let t = 0; t < config.teamCount; t++) {
         const preset = TEAM_PRESETS[t];
@@ -1766,6 +1964,7 @@
       pendingThrows = [];
       selectedThrowId = null;
       yutThrowCredits = 0;
+      centerThrowDismissed = false; // 다음 팀 차례로 넘어가면 중앙 던지기 버튼 다시 표시
       const nextTeam = state.teams[nextId];
       if (skipped.length > 0) {
         const names = skipped.map(t => t.name).join(', ');
@@ -1804,6 +2003,7 @@
       pendingThrows = [];
       selectedThrowId = null;
       yutThrowCredits = 0;
+      centerThrowDismissed = false;
       playSound('select');
       showGameToast(`현재 턴: ${team.name}`);
       renderAll();
@@ -2941,6 +3141,98 @@
       positionFloatingBar();
     }
 
+    /* ---------------------------------------------------------------
+     * 말판 중앙 큰 '🎲 윷 던지기' 버튼 + × 닫기 (컴퓨터 윷 모드 전용)
+     *   · 게임 시작 후 던질 차례(또는 윷·모 보너스로 한 번 더 던질 수 있을 때)에 중앙에 크게 표시
+     *   · ×로 닫으면 말을 먼저 옮길 수 있고, 다음 턴·새 윷/모 보너스·새 게임에서 다시 나타남
+     *   · 연출 중·승리 모달·설정/특수칸 편집 중에는 숨김
+     * --------------------------------------------------------------- */
+    function isAnyModalOpen() {
+      const s = document.getElementById('setup-modal');
+      const v = document.getElementById('victory-modal');
+      return !!((s && !s.classList.contains('hidden')) || (v && !v.classList.contains('hidden')));
+    }
+
+    function isYut3DPlaying() {
+      try {
+        if (window.Yut3D && typeof window.Yut3D.isPlaying === 'function') return !!window.Yut3D.isPlaying();
+      } catch (e) { /* ignore */ }
+      return false;
+    }
+
+    function shouldShowCenterThrow() {
+      if (config.playMode !== 'digital') return false;
+      if (!state.teams || state.teams.length === 0) return false;
+      if (state.winnerTeamId !== null) return false;
+      if (isThrowingYut) return false;
+      if (isAutoMoveBusy()) return false;
+      if (isAnyModalOpen()) return false;
+      if (centerThrowDismissed) return false;
+      if (!canThrowNow()) return false;
+      // 3D·2D 결과 연출이 끝난 뒤에만 중앙 버튼을 다시 보여 준다
+      if (isYut3DPlaying()) return false;
+      const overlay = document.getElementById('yut-toss-overlay');
+      if (overlay && !overlay.classList.contains('hidden')) return false;
+      return true;
+    }
+
+    function updateCenterThrowButton() {
+      const wrap = document.getElementById('center-throw-wrap');
+      if (!wrap) return;
+      if (!shouldShowCenterThrow()) {
+        wrap.classList.add('hidden');
+        wrap.setAttribute('aria-hidden', 'true');
+        return;
+      }
+      const lbl = document.getElementById('center-throw-label');
+      const sub = document.getElementById('center-throw-sublabel');
+      const btn = document.getElementById('btn-center-throw');
+      const team = getCurrentTeam();
+      let label = '🎲 윷 던지기';
+      let subText = 'Space 키로도 던지기';
+      if (yutThrowCredits > 0) {
+        if (lastYutResult && lastYutResult.bonus) {
+          // 윷·모 보너스로 추가 던지기 권한이 남아 있음 → 바로 연속 던지거나 ×로 닫고 말을 먼저 옮길 수 있어요
+          label = `🔥 한 번 더 던지기! (${lastYutResult.name})`;
+          subText = '누르면 연속 던지기 · ✕ 를 누르면 닫고 말을 먼저 옮기기';
+        } else {
+          label = `🎲 윷 던지기 (+${yutThrowCredits})`;
+          subText = '보너스 던지기가 남아 있어요 · Space 키로도 던지기';
+        }
+      } else if (team) {
+        subText = `${team.name} 차례 · Space 키로도 던지기`;
+      }
+      if (lbl && lbl.textContent !== label) lbl.textContent = label;
+      if (sub && sub.textContent !== subText) sub.textContent = subText;
+      if (btn && team && team.preset) {
+        btn.style.setProperty('--center-team-ring', team.preset.borderHex || '#fbbf24');
+      }
+      wrap.classList.remove('hidden');
+      wrap.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeCenterThrow() {
+      if (!shouldShowCenterThrow()) return;
+      centerThrowDismissed = true;
+      playSound('select');
+      updateCenterThrowButton();
+      showGameToast('중앙 버튼을 닫았어요 — 말을 먼저 옮기거나 왼쪽 버튼·Space로 던질 수 있어요');
+    }
+
+    function triggerBoardShake() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const stage = document.getElementById('board-stage');
+      if (!stage) return;
+      stage.classList.remove('yut-board-shake');
+      void stage.offsetWidth; // 애니메이션을 처음부터 다시 시작
+      stage.classList.add('yut-board-shake');
+      if (yutShakeTimer) clearTimeout(yutShakeTimer);
+      yutShakeTimer = setTimeout(() => {
+        yutShakeTimer = null;
+        stage.classList.remove('yut-board-shake');
+      }, 520);
+    }
+
     function renderAll() {
       renderNodeTargets();
       renderSpecialDragHandles();
@@ -2950,6 +3242,7 @@
       renderSelectionPanel();
       renderYutPanel();
       updateUndoButton();
+      updateCenterThrowButton();
     }
 
     /* =========================================================================
@@ -3277,6 +3570,7 @@
       const modal = document.getElementById('setup-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      updateCenterThrowButton(); // 설정/특수칸 편집 중에는 중앙 버튼 숨김
     }
 
     function toggleSetupTeamStatus() {
@@ -3300,6 +3594,7 @@
       const modal = document.getElementById('setup-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      updateCenterThrowButton();
     }
 
     function setSetupPlayMode(mode) {
@@ -3454,6 +3749,7 @@
         selectedThrowId = null;
         yutThrowCredits = 0;
       }
+      centerThrowDismissed = false;
       if (isSpecialEditAllowed()) config.specialPositions = { ...tempSetup.specialPositions };
       setShowTeamStatus(tempSetup.showTeamStatus);
       closeSetupModal();
@@ -3483,12 +3779,14 @@
       const modal = document.getElementById('victory-modal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      updateCenterThrowButton(); // 승리 모달이 열리면 중앙 버튼 숨김
     }
 
     function closeVictoryModal() {
       const modal = document.getElementById('victory-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      updateCenterThrowButton();
     }
 
     function restartSameConfig() {
@@ -3564,8 +3862,11 @@
       if (yutHistory.length > 5) yutHistory.pop();
 
       if (result.bonus) {
-        playSound('goal');
-        spawnConfetti(90);
+        // 윷·모: 더 풍성한 축하 팡파르 + 큰 색종이 + 말판 미세 진동 (3D 이펙트는 Yut3D 모듈이 함께 터뜨림)
+        playSound(result.name === '모' ? 'bonusMo' : 'bonusYut');
+        spawnConfetti(result.name === '모' ? 130 : 110);
+        triggerBoardShake();
+        centerThrowDismissed = false; // 새 윷/모 보너스가 생기면 닫아 두었던 중앙 던지기 버튼을 다시 보여 준다
       } else if (result.name === '빽도') {
         playSound('capture');
       } else {
@@ -3621,6 +3922,7 @@
         return;
       }
       isThrowingYut = true;
+      updateCenterThrowButton(); // 던지는 동안 중앙 버튼 숨김
 
       if (yutOverlayTimer) {
         clearTimeout(yutOverlayTimer);
@@ -3649,17 +3951,23 @@
             result: result3D,
             onFirstLand: () => { try { playYutBounceClack(1.0); } catch (e) {} },
             onSecondLand: () => { try { playYutBounceClack(0.55); } catch (e) {} },
+            onFinalTap: () => { try { playYutBounceClack(0.34); } catch (e) {} },
             onSettle: () => {
               if (token !== throwToken) return;
-              commitYutThrow(sticks3D, result3D, Math.round(1800 / ((window.Yut3D && window.Yut3D.timeScale) || 1)));
-            }
+              const holdMs = (window.Yut3D && typeof window.Yut3D.getOverlayHoldMs === 'function')
+                ? window.Yut3D.getOverlayHoldMs(result3D)
+                : Math.round((result3D.bonus ? 2830 : 2210) / ((window.Yut3D && window.Yut3D.timeScale) || 1));
+              commitYutThrow(sticks3D, result3D, holdMs);
+            },
+            onFinished: () => { try { updateCenterThrowButton(); } catch (e) {} }
           });
         } catch (e) {
           started3D = false;
         }
         if (started3D) {
           if (overlay) overlay.classList.add('hidden');
-          try { playYutWoodClack({ spread: 0.78, rest: false }); } catch (e) {}
+          // 체공이 길어졌으니 공중에서 구르는 나무 소리도 그에 맞춰 조금 길게
+          try { playYutWoodClack({ spread: 1.0, rest: false }); } catch (e) {}
           return;
         }
       }
@@ -3704,6 +4012,7 @@
         autoPassAfterOverlay = false;
         autoPassUnusableThrow();
       }
+      updateCenterThrowButton();
     }
 
     function renderYutPanel() {
@@ -3890,13 +4199,43 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   const STICK_TAPER = 0.26;     // 양 끝이 살짝 가늘어지는 정도
   const STICK_GAP = 1.88;       // 착지 시 윷가락 중심 간격(겹침 방지)
 
-  /* 타이밍(초) */
-  const T_FLIGHT = 0.98;        // 던져져 첫 착지까지 체공
-  const T_BOUNCE1 = 0.30;       // 첫 번째 바운스
-  const T_BOUNCE2 = 0.17;       // 두 번째(잔) 바운스 후 정지
+  /* 타이밍(초) — 체공(정점 슬로모션 포함) → 탄력 있는 2단 바운스 → 정지 (총 약 1.94초) */
+  const T_FLIGHT = 1.30;        // 던져져 첫 착지까지 체공
+  const T_BOUNCE1 = 0.42;       // 첫 번째 바운스
+  const T_BOUNCE2 = 0.22;       // 두 번째(잔) 바운스 후 정지
   const T_SETTLE = T_FLIGHT + T_BOUNCE1 + T_BOUNCE2;
-  const HOLD_MS = 1300;         // 착지 결과를 보여 주는 시간
-  const FADE_MS = 360;          // 서서히 사라지는 시간
+  const HOLD_MS = 1650;         // 일반 결과 명패를 선명하게 보여 주는 시간
+  const HOLD_BONUS_MS = 2150;   // 윷·모 강조 명패 유지 시간 (1.5초 이상 선명히)
+  const FADE_MS = 400;          // 서서히 사라지는 시간
+  const FADE_BONUS_MS = 520;    // 윷·모는 조금 더 여유롭게 사라짐
+
+  /* 체공 시간 왜곡: 빠르게 솟구침 → 정점 부근 잠깐 슬로모션(서스펜스) → 가속 낙하 */
+  const FLIGHT_RISE_END = 0.40;
+  const FLIGHT_HOLD_END = 0.58;
+  function flightHeightFactor(f) {
+    if (f <= FLIGHT_RISE_END) {
+      const p = f / FLIGHT_RISE_END;
+      return 1 - Math.pow(1 - p, 2.4);
+    }
+    if (f <= FLIGHT_HOLD_END) {
+      const p = (f - FLIGHT_RISE_END) / (FLIGHT_HOLD_END - FLIGHT_RISE_END);
+      return 1 - 0.028 * Math.sin(p * Math.PI);
+    }
+    const p = (f - FLIGHT_HOLD_END) / (1 - FLIGHT_HOLD_END);
+    return 1 - Math.pow(p, 2.3);
+  }
+  function flightSpinProgress(f) {
+    if (f <= FLIGHT_RISE_END) {
+      const p = f / FLIGHT_RISE_END;
+      return 0.62 * (1 - Math.pow(1 - p, 1.7));
+    }
+    if (f <= FLIGHT_HOLD_END) {
+      const p = (f - FLIGHT_RISE_END) / (FLIGHT_HOLD_END - FLIGHT_RISE_END);
+      return 0.62 + 0.09 * p;
+    }
+    const p = (f - FLIGHT_HOLD_END) / (1 - FLIGHT_HOLD_END);
+    return 0.71 + 0.29 * Math.pow(p, 1.85);
+  }
 
   // 3D 연출 끄기 스위치 (?yut3d=0 → 기존 2D 연출로 폴백; 오프라인·저사양·규칙 테스트용)
   const FORCE_2D = (() => {
@@ -3931,6 +4270,28 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
   let rafId = 0;
   let runSeq = 0;
   let frameCount = 0;
+
+  /* ------------------------------------------------------------------ FX state */
+  const MAX_PARTICLES = 900;
+  // 한지 말판(밝은 크림색) 위에서도 또렷하게 보이도록 진하고 선명한 색만 사용
+  const FX_COLORS = {
+    yut: ['#ffb703', '#ffd60a', '#ff8800', '#ffea00', '#ff9f1c', '#ffc233'],
+    mo: ['#ffb703', '#ff4d8d', '#e879f9', '#a855f7', '#06b6d4', '#f472b6', '#fbbf24', '#fb7185'],
+  };
+  let fxGroup = null;
+  let particlePoints = null;
+  let particleGeo = null;
+  let pPos = null, pCol = null, pSizeArr = null, pAlphaArr = null;
+  const particles = [];
+  let pCursor = 0;
+  let fxDirty = false;
+  let anyParticleLastFrame = false;
+  const ringPool = [];
+  const glowPool = [];
+  let glowTexGold = null;
+  let glowTexAura = null;
+  let bonusLight = null;
+  const lightAnim = { active: false, t: 0, dur: 1, i0: 0 };
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -4283,6 +4644,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         stickMeshes.push(grp);
       }
 
+      initFx();
+
       canvasEl.addEventListener('webglcontextlost', (ev) => {
         ev.preventDefault();
         available = false;
@@ -4322,16 +4685,481 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (particlePoints) particlePoints.material.uniforms.uScale.value = Math.max(200, renderer.domElement.height * 0.9);
+  }
+
+  /* ------------------------------------------------------------------ FX (파티클·충격파 링·광선 플래시) */
+  function hexToRgb(hex) {
+    const s = String(hex || '').replace('#', '');
+    const n = parseInt(s.length === 3 ? s.split('').map((c) => c + c).join('') : s, 16);
+    if (!Number.isFinite(n)) return [1, 0.9, 0.6];
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+  }
+  const pickColor = (arr) => hexToRgb(arr[Math.floor(Math.random() * arr.length)]);
+
+  /* 방사형 광선 플래시 텍스처: gold(금빛 십자 광선) · aura(오색 광선) */
+  function makeGlowTexture(kind) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    const W = 256, H = 256, cx = W / 2, cy = H / 2;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, W / 2);
+    if (kind === 'aura') {
+      g.addColorStop(0, 'rgba(255,246,214,1)');
+      g.addColorStop(0.16, 'rgba(255,214,120,0.92)');
+      g.addColorStop(0.38, 'rgba(244,114,182,0.52)');
+      g.addColorStop(0.66, 'rgba(168,85,247,0.20)');
+      g.addColorStop(1, 'rgba(103,232,249,0)');
+    } else {
+      g.addColorStop(0, 'rgba(255,240,170,1)');
+      g.addColorStop(0.20, 'rgba(255,205,70,0.92)');
+      g.addColorStop(0.44, 'rgba(255,160,30,0.52)');
+      g.addColorStop(0.74, 'rgba(255,130,10,0.16)');
+      g.addColorStop(1, 'rgba(255,120,0,0)');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+    if (kind === 'aura') {
+      const cols = ['255,190,60', '244,92,150', '192,100,245', '30,190,230', '255,170,40'];
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2 + 0.1;
+        const col = cols[i % cols.length];
+        const gr = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * W * 0.5, cy + Math.sin(a) * H * 0.5);
+        gr.addColorStop(0, 'rgba(' + col + ',0.7)');
+        gr.addColorStop(1, 'rgba(' + col + ',0)');
+        ctx.strokeStyle = gr;
+        ctx.lineWidth = (i % 2 === 0) ? 12 : 6;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * W * 0.5, cy + Math.sin(a) * H * 0.5);
+        ctx.stroke();
+      }
+    } else {
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const gr = ctx.createLinearGradient(cx, cy, cx + Math.cos(a) * W * 0.5, cy + Math.sin(a) * H * 0.5);
+        gr.addColorStop(0, 'rgba(255,196,50,0.72)');
+        gr.addColorStop(1, 'rgba(255,160,20,0)');
+        ctx.strokeStyle = gr;
+        ctx.lineWidth = (i % 2 === 0) ? 14 : 6;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(a) * W * 0.5, cy + Math.sin(a) * H * 0.5);
+        ctx.stroke();
+      }
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  function initFx() {
+    if (fxGroup) return;
+    fxGroup = new THREE.Group();
+    scene.add(fxGroup);
+
+    pPos = new Float32Array(MAX_PARTICLES * 3);
+    pCol = new Float32Array(MAX_PARTICLES * 3);
+    pSizeArr = new Float32Array(MAX_PARTICLES);
+    pAlphaArr = new Float32Array(MAX_PARTICLES);
+    particleGeo = new THREE.BufferGeometry();
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    particleGeo.setAttribute('aColor', new THREE.BufferAttribute(pCol, 3));
+    particleGeo.setAttribute('aSize', new THREE.BufferAttribute(pSizeArr, 1));
+    particleGeo.setAttribute('aAlpha', new THREE.BufferAttribute(pAlphaArr, 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uScale: { value: 600 } },
+      vertexShader: [
+        'attribute vec3 aColor;',
+        'attribute float aSize;',
+        'attribute float aAlpha;',
+        'varying vec3 vColor;',
+        'varying float vAlpha;',
+        'uniform float uScale;',
+        'void main() {',
+        '  vColor = aColor;',
+        '  vAlpha = aAlpha;',
+        '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+        '  float px = aSize * (uScale / max(0.001, -mv.z));',
+        '  gl_PointSize = clamp(px, 1.0, 96.0);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n'),
+      fragmentShader: [
+        'varying vec3 vColor;',
+        'varying float vAlpha;',
+        'void main() {',
+        '  vec2 d = gl_PointCoord - vec2(0.5);',
+        '  float r = length(d) * 2.0;',
+        '  if (r > 1.0) discard;',
+        '  float core = pow(max(0.0, 1.0 - r), 2.2);',
+        '  float glow = pow(max(0.0, 1.0 - r), 0.9) * 0.55;',
+        '  float a = (core + glow) * vAlpha;',
+        '  vec3 c = vColor * (0.74 + core * 0.5);',
+        '  c = mix(c, vec3(1.0, 0.98, 0.9), core * 0.35);',
+        '  gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));',
+        '}'
+      ].join('\n'),
+      transparent: true,
+      depthWrite: false,
+      depthTest: false, // 불꽃·별가루가 윷가락 앞뒤를 가리지 않고 밝게 터지도록
+      blending: THREE.NormalBlending,
+    });
+    particlePoints = new THREE.Points(particleGeo, mat);
+    particlePoints.frustumCulled = false;
+    particlePoints.renderOrder = 6;
+    fxGroup.add(particlePoints);
+    particles.length = 0;
+    for (let i = 0; i < MAX_PARTICLES; i++) particles.push({ alive: false });
+    pCursor = 0;
+
+    const ringGeo = new THREE.RingGeometry(0.86, 1.0, 72);
+    ringGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
+        color: 0xffffff, transparent: true, opacity: 0, blending: THREE.NormalBlending,
+        depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      }));
+      m.visible = false;
+      fxGroup.add(m);
+      ringPool.push({ mesh: m, active: false, t: 0, dur: 1, s0: 1, s1: 2, alpha: 1, delay: 0, y: 0.035 });
+    }
+
+    glowTexGold = makeGlowTexture('gold');
+    glowTexAura = makeGlowTexture('aura');
+    for (let i = 0; i < 4; i++) {
+      const sm = new THREE.SpriteMaterial({
+        map: glowTexGold, color: 0xffffff, transparent: true, opacity: 0,
+        blending: THREE.NormalBlending, depthWrite: false, depthTest: false, toneMapped: false,
+      });
+      const sp = new THREE.Sprite(sm);
+      sp.visible = false;
+      sp.renderOrder = 10;
+      fxGroup.add(sp);
+      glowPool.push({ sprite: sp, active: false, t: 0, dur: 1, s0: 2, s1: 10, alpha: 1, delay: 0 });
+    }
+
+    bonusLight = new THREE.PointLight(0xffc94d, 0, 24, 2);
+    bonusLight.position.set(0, 2.3, 0);
+    fxGroup.add(bonusLight);
+  }
+
+  function resetFx() {
+    if (!particleGeo) return;
+    for (const p of particles) p.alive = false;
+    for (let i = 0; i < MAX_PARTICLES; i++) { pAlphaArr[i] = 0; pSizeArr[i] = 0; }
+    particleGeo.attributes.aAlpha.needsUpdate = true;
+    particleGeo.attributes.aSize.needsUpdate = true;
+    for (const r of ringPool) { r.active = false; r.mesh.visible = false; r.mesh.material.opacity = 0; }
+    for (const g of glowPool) { g.active = false; g.sprite.visible = false; g.sprite.material.opacity = 0; }
+    if (bonusLight) bonusLight.intensity = 0;
+    lightAnim.active = false;
+    anyParticleLastFrame = false;
+    fxDirty = true;
+  }
+
+  function spawnParticle(x, y, z, vx, vy, vz, opt) {
+    if (!particles.length) return;
+    const p = particles[pCursor];
+    const i = pCursor;
+    pCursor = (pCursor + 1) % MAX_PARTICLES;
+    p.alive = true;
+    p.x = x; p.y = y; p.z = z;
+    p.vx = vx; p.vy = vy; p.vz = vz;
+    p.life = 0;
+    p.maxLife = opt.life;
+    p.size = opt.size;
+    p.sizeEnd = opt.sizeEnd !== undefined ? opt.sizeEnd : opt.size * 0.3;
+    p.r = opt.r; p.g = opt.g; p.b = opt.b;
+    p.alpha = opt.alpha !== undefined ? opt.alpha : 1;
+    p.gravity = opt.gravity !== undefined ? opt.gravity : -4;
+    p.drag = opt.drag !== undefined ? opt.drag : 1.5;
+    p.twinkle = opt.twinkle ? 1 : 0;
+    p.seed = Math.random() * 6.283;
+    pPos[i * 3] = x; pPos[i * 3 + 1] = y; pPos[i * 3 + 2] = z;
+    pCol[i * 3] = p.r; pCol[i * 3 + 1] = p.g; pCol[i * 3 + 2] = p.b;
+    pSizeArr[i] = p.size;
+    pAlphaArr[i] = 0;
+    fxDirty = true;
+  }
+
+  function spawnRing(opt) {
+    if (!ringPool.length) return;
+    let r = ringPool.find((x) => !x.active);
+    if (!r) r = ringPool[0];
+    r.active = true;
+    r.t = 0;
+    r.delay = opt.delay || 0;
+    r.dur = opt.dur || 0.5;
+    r.s0 = opt.s0; r.s1 = opt.s1;
+    r.alpha = opt.alpha; r.y = opt.y || 0.035;
+    r.mesh.material.color.set(opt.color);
+    r.mesh.position.set(opt.x, r.y, opt.z);
+    r.mesh.scale.set(opt.s0, 1, opt.s0);
+    r.mesh.material.opacity = 0;
+    r.mesh.visible = false;
+  }
+
+  function spawnGlow(opt) {
+    if (!glowPool.length) return;
+    let g = glowPool.find((x) => !x.active);
+    if (!g) g = glowPool[0];
+    g.active = true;
+    g.t = 0;
+    g.delay = opt.delay || 0;
+    g.dur = opt.dur || 0.6;
+    g.s0 = opt.s0; g.s1 = opt.s1;
+    g.alpha = opt.alpha;
+    g.sprite.material.map = opt.tex || glowTexGold;
+    g.sprite.material.color.set(opt.color !== undefined ? opt.color : 0xffffff);
+    g.sprite.material.rotation = Math.random() * Math.PI * 2;
+    g.sprite.material.opacity = 0;
+    g.sprite.position.set(opt.x, opt.y || 0.5, opt.z);
+    g.sprite.scale.setScalar(opt.s0);
+    g.sprite.visible = false;
+    g.sprite.material.needsUpdate = true;
+  }
+
+  function centerOfPlans(plans, xKey, zKey) {
+    let sx = 0, sz = 0;
+    for (const p of plans) { sx += p[xKey]; sz += p[zKey]; }
+    const n = Math.max(1, plans.length);
+    return { x: sx / n, z: sz / n };
+  }
+
+  /* 첫 착지(T_FLIGHT): 모든 결과 공통의 은은한 기본 착지 링 + 먼지·반짝임 퍼프 */
+  function fxFirstLanding(r) {
+    const c = centerOfPlans(r.plans, 'xL', 'zL');
+    const res = r.opts.result || {};
+    const bonus = !!res.bonus;
+    const baseCol = hexToRgb(res.color || '#ffe7b0');
+    spawnRing({ x: c.x, z: c.z, color: bonus ? '#ffb703' : (res.color || '#f59e0b'), s0: 0.6, s1: bonus ? 3.4 : 2.6, dur: 0.42, alpha: 0.72 });
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rnd(1.2, 3.4);
+      spawnParticle(c.x + rnd(-1.2, 1.2), rnd(0.08, 0.35), c.z + rnd(-0.8, 0.8), Math.cos(a) * sp, rnd(0.2, 1.3), Math.sin(a) * sp, {
+        life: rnd(0.35, 0.7), size: rnd(0.2, 0.42), sizeEnd: 0.04,
+        r: 0.80, g: 0.67, b: 0.45, alpha: 0.32, gravity: -1.5, drag: 2.4
+      });
+    }
+    for (let i = 0; i < (bonus ? 26 : 10); i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rnd(1.5, 4.5);
+      spawnParticle(c.x + rnd(-1.5, 1.5), rnd(0.1, 0.5), c.z + rnd(-1.0, 1.0), Math.cos(a) * sp, rnd(1.2, 3.6), Math.sin(a) * sp, {
+        life: rnd(0.35, 0.8), size: rnd(0.14, 0.3), sizeEnd: 0.02,
+        r: baseCol[0], g: baseCol[1], b: baseCol[2], alpha: 0.85, gravity: -4.5, drag: 1.4, twinkle: 1
+      });
+    }
+  }
+
+  /* 두 번째 착지(T_FLIGHT + T_BOUNCE1): 작은 링 + 먼지 */
+  function fxSecondLanding(r) {
+    const c = centerOfPlans(r.plans, 'xT', 'zT');
+    spawnRing({ x: c.x, z: c.z, color: (r.opts.result && r.opts.result.color) || '#ffd166', s0: 0.4, s1: 1.9, dur: 0.34, alpha: 0.5 });
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = rnd(0.8, 2.0);
+      spawnParticle(c.x + rnd(-1.0, 1.0), rnd(0.05, 0.2), c.z + rnd(-0.6, 0.6), Math.cos(a) * sp, rnd(0.15, 0.8), Math.sin(a) * sp, {
+        life: rnd(0.28, 0.55), size: rnd(0.16, 0.3), sizeEnd: 0.03,
+        r: 0.80, g: 0.67, b: 0.45, alpha: 0.26, gravity: -1.4, drag: 2.4
+      });
+    }
+  }
+
+  /* 정지(T_SETTLE): 윷·모는 황금/오색 충격파 + 불꽃·별가루 버스트 + 중앙 광선 플래시, 그 외는 깔끔한 기본 링 */
+  function fxSettle(r) {
+    const res = r.opts.result || {};
+    const c = centerOfPlans(r.plans, 'xT', 'zT');
+    const cx = c.x, cz = c.z;
+    if (res.bonus) {
+      const isMo = res.name === '모';
+      const palette = isMo ? FX_COLORS.mo : FX_COLORS.yut;
+      if (isMo) {
+        // 오색(금·분홍·자주·청록·노랑) 충격파가 연달아 퍼져 나간다
+        const ringCols = ['#ffb703', '#ff4d8d', '#c084fc', '#06b6d4', '#ffd60a'];
+        ringCols.forEach((col, i) => spawnRing({ x: cx, z: cz, color: col, s0: 0.6, s1: 6.4 - i * 0.45, dur: 0.74 + i * 0.05, alpha: 0.9, delay: i * 0.05, y: 0.036 + i * 0.004 }));
+        spawnRing({ x: cx, z: cz, color: '#f0abfc', s0: 0.4, s1: 8.6, dur: 1.0, alpha: 0.5, delay: 0.02, y: 0.065 });
+      } else {
+        // 황금빛 2중 충격파 + 노란 잔파
+        spawnRing({ x: cx, z: cz, color: '#ffb703', s0: 0.7, s1: 6.8, dur: 0.74, alpha: 0.92, y: 0.04 });
+        spawnRing({ x: cx, z: cz, color: '#ff8800', s0: 0.5, s1: 5.2, dur: 0.64, alpha: 0.82, delay: 0.07, y: 0.05 });
+        spawnRing({ x: cx, z: cz, color: '#ffd60a', s0: 0.4, s1: 8.8, dur: 1.0, alpha: 0.5, delay: 0.02, y: 0.06 });
+      }
+      // 사방으로 솟아오르는 3D 불꽃·별가루 버스트 (스틱 바깥쪽에서 피어올라 위로 솟구침)
+      const count = isMo ? 300 : 240;
+      for (let i = 0; i < count; i++) {
+        const col = pickColor(palette);
+        const upward = Math.random() < 0.76;
+        const ang = Math.random() * Math.PI * 2;
+        const rr = rnd(0.3, 3.3);
+        const rad = upward ? rnd(0.4, 4.4) : rnd(2.8, 6.6);
+        const big = Math.random() < 0.22;
+        spawnParticle(cx + Math.cos(ang) * rr, rnd(0.4, 1.4), cz + Math.sin(ang) * rr * 0.72, Math.cos(ang) * rad, upward ? rnd(4.4, 10.8) : rnd(0.8, 2.8), Math.sin(ang) * rad * 0.72, {
+          life: rnd(0.8, 1.7), size: big ? rnd(0.46, 0.72) : rnd(0.24, 0.44), sizeEnd: 0.05,
+          r: col[0], g: col[1], b: col[2], alpha: rnd(0.85, 1),
+          gravity: upward ? -6.0 : -3.0, drag: 0.9, twinkle: Math.random() < 0.45 ? 1 : 0
+        });
+      }
+      // 말판 중앙 광선 플래시 (radial glow) — 말판이 타지 않을 만큼만 밝게
+      if (isMo) {
+        spawnGlow({ x: cx, z: cz, y: 0.9, tex: glowTexAura, color: 0xffffff, s0: 2.0, s1: 7.2, dur: 0.6, alpha: 0.82 });
+        spawnGlow({ x: cx, z: cz, y: 0.7, tex: glowTexGold, color: 0xffffff, s0: 1.2, s1: 4.0, dur: 0.9, alpha: 0.4, delay: 0.1 });
+      } else {
+        spawnGlow({ x: cx, z: cz, y: 0.9, tex: glowTexGold, color: 0xffffff, s0: 1.8, s1: 6.4, dur: 0.58, alpha: 0.82 });
+        spawnGlow({ x: cx, z: cz, y: 0.7, tex: glowTexGold, color: 0xffb347, s0: 1.2, s1: 3.8, dur: 0.9, alpha: 0.36, delay: 0.1 });
+      }
+      // 말판을 비추는 순간 광원 (스틱 색이 날아가지 않을 정도로만 은은하게)
+      if (bonusLight) {
+        bonusLight.color.set(isMo ? 0xe879f9 : 0xffc94d);
+        bonusLight.position.set(cx, 3.6, cz);
+      }
+      lightAnim.active = true; lightAnim.t = 0; lightAnim.dur = 0.8; lightAnim.i0 = isMo ? 9 : 7;
+      // 명패가 떠 있는 동안 피어오르는 잔불·별가루
+      r.ember = { acc: 0, rate: isMo ? 58 : 44, left: (isMo ? HOLD_BONUS_MS : HOLD_BONUS_MS) / 1000, isMo: isMo };
+    } else {
+      // 도·개·걸·빽도: 깔끔한 기본 착지 링만 (윷·모와 뚜렷이 차별화)
+      const col = hexToRgb(res.color || '#ffe7b0');
+      spawnRing({ x: cx, z: cz, color: res.color || '#f59e0b', s0: 0.7, s1: 3.0, dur: 0.46, alpha: 0.78 });
+      for (let i = 0; i < 14; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = rnd(0.8, 2.6);
+        spawnParticle(cx + rnd(-1.2, 1.2), rnd(0.1, 0.3), cz + rnd(-0.8, 0.8), Math.cos(ang) * rad, rnd(0.5, 1.8), Math.sin(ang) * rad * 0.8, {
+          life: rnd(0.3, 0.6), size: rnd(0.12, 0.26), sizeEnd: 0.02,
+          r: col[0], g: col[1], b: col[2], alpha: 0.7, gravity: -3.2, drag: 1.6, twinkle: 1
+        });
+      }
+    }
+  }
+
+  /* 공중 비행 중 윷가락 주위로 남아 흐르는 빛 궤적 스파클 */
+  function emitTrail(r, dt) {
+    if (!r.trail) return;
+    r.trail.acc += dt * (r.trail.bonus ? 150 : 115);
+    let guard = 0;
+    while (r.trail.acc >= 1 && guard < 10) {
+      r.trail.acc -= 1;
+      guard++;
+      const pm = r.plans[Math.floor(Math.random() * r.plans.length)];
+      const mp = pm.mesh.position;
+      const col = pickColor(r.trail.colors);
+      spawnParticle(mp.x + rnd(-0.9, 0.9), mp.y + rnd(-0.25, 0.35), mp.z + rnd(-0.4, 0.4), rnd(-0.35, 0.35), rnd(-0.15, 0.45), rnd(-0.35, 0.35), {
+        life: rnd(0.45, 0.9), size: rnd(0.15, 0.32), sizeEnd: 0.02,
+        r: col[0], g: col[1], b: col[2], alpha: 0.9, gravity: -0.3, drag: 1.1, twinkle: 1
+      });
+    }
+  }
+
+  /* 윷·모 명패가 떠 있는 동안 말판 위에서 피어오르는 잔불 */
+  function emitEmbers(r, dt) {
+    if (!r.ember) return;
+    r.ember.left -= dt;
+    if (r.ember.left <= 0) { r.ember = null; return; }
+    r.ember.acc += dt * r.ember.rate;
+    let guard = 0;
+    while (r.ember.acc >= 1 && guard < 5) {
+      r.ember.acc -= 1;
+      guard++;
+      const col = pickColor(r.ember.isMo ? FX_COLORS.mo : FX_COLORS.yut);
+      const c = centerOfPlans(r.plans, 'xT', 'zT');
+      spawnParticle(c.x + rnd(-3.8, 3.8), rnd(0.05, 0.3), c.z + rnd(-2.7, 2.7), rnd(-0.35, 0.35), rnd(1.1, 2.8), rnd(-0.25, 0.25), {
+        life: rnd(0.8, 1.5), size: rnd(0.12, 0.26), sizeEnd: 0.02,
+        r: col[0], g: col[1], b: col[2], alpha: 0.85, gravity: 0.35, drag: 0.6, twinkle: 1
+      });
+    }
+  }
+
+  function updateFx(dt) {
+    if (!particleGeo) return;
+    let any = false;
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const p = particles[i];
+      if (!p.alive) continue;
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        p.alive = false;
+        pAlphaArr[i] = 0;
+        pSizeArr[i] = 0;
+        continue;
+      }
+      any = true;
+      const decay = Math.exp(-p.drag * dt);
+      p.vx *= decay; p.vz *= decay;
+      p.vy = p.vy * decay + p.gravity * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.y < 0.03) { p.y = 0.03; p.vy = Math.abs(p.vy) * 0.35; }
+      const k = p.life / p.maxLife;
+      const aIn = 0.10;
+      let a = k < aIn ? (k / aIn) : Math.pow(1 - (k - aIn) / (1 - aIn), 1.35);
+      a *= p.alpha;
+      if (p.twinkle) a *= 0.72 + 0.28 * Math.sin(p.life * 24 + p.seed);
+      const size = p.size + (p.sizeEnd - p.size) * k;
+      pPos[i * 3] = p.x; pPos[i * 3 + 1] = p.y; pPos[i * 3 + 2] = p.z;
+      pCol[i * 3] = p.r; pCol[i * 3 + 1] = p.g; pCol[i * 3 + 2] = p.b;
+      pSizeArr[i] = size;
+      pAlphaArr[i] = a;
+    }
+    if (any || anyParticleLastFrame || fxDirty) {
+      particleGeo.attributes.position.needsUpdate = true;
+      particleGeo.attributes.aColor.needsUpdate = true;
+      particleGeo.attributes.aSize.needsUpdate = true;
+      particleGeo.attributes.aAlpha.needsUpdate = true;
+    }
+    anyParticleLastFrame = any;
+    fxDirty = false;
+
+    for (const r of ringPool) {
+      if (!r.active) continue;
+      r.t += dt;
+      if (r.delay > 0) { r.delay -= dt; continue; }
+      const k = r.t / r.dur;
+      if (k >= 1) { r.active = false; r.mesh.visible = false; r.mesh.material.opacity = 0; continue; }
+      const kk = Math.max(0, k);
+      const s = r.s0 + (r.s1 - r.s0) * (1 - Math.pow(1 - kk, 2.4));
+      r.mesh.visible = true;
+      r.mesh.scale.set(s, 1, s);
+      r.mesh.material.opacity = r.alpha * (kk < 0.08 ? kk / 0.08 : Math.pow(1 - kk, 1.6));
+    }
+    for (const g of glowPool) {
+      if (!g.active) continue;
+      g.t += dt;
+      if (g.delay > 0) { g.delay -= dt; continue; }
+      const k = g.t / g.dur;
+      if (k >= 1) { g.active = false; g.sprite.visible = false; g.sprite.material.opacity = 0; continue; }
+      const kk = Math.max(0, k);
+      const s = g.s0 + (g.s1 - g.s0) * (1 - Math.pow(1 - kk, 2.2));
+      g.sprite.visible = true;
+      g.sprite.scale.setScalar(s);
+      g.sprite.material.opacity = g.alpha * Math.pow(1 - kk, 1.7);
+    }
+    if (bonusLight) {
+      if (lightAnim.active) {
+        lightAnim.t += dt;
+        const k = lightAnim.t / lightAnim.dur;
+        if (k >= 1) { lightAnim.active = false; bonusLight.intensity = 0; }
+        else bonusLight.intensity = lightAnim.i0 * Math.pow(1 - k, 2.0);
+      } else if (bonusLight.intensity !== 0) {
+        bonusLight.intensity = 0;
+      }
+    }
   }
 
   /* ------------------------------------------------------------------ badge */
   function showBadge(result) {
     if (!badgeEl) return;
+    const name = (result && result.name) ? result.name : '';
+    const isBonus = !!(result && result.bonus);
     if (badgeNameEl) {
-      badgeNameEl.textContent = (result && result.name ? result.name : '') + '!';
+      // 윷·모는 이모지와 함께 크게 강조: "🎉 윷!" / "🔥 모!"
+      badgeNameEl.textContent = isBonus ? (name === '모' ? '🔥 모!' : '🎉 윷!') : (name + '!');
       badgeNameEl.style.color = (result && result.color) ? result.color : '#fcd34d';
     }
     if (badgeDescEl) badgeDescEl.textContent = result && result.steps ? result.steps : '';
+    badgeEl.classList.remove('is-bonus', 'is-yut', 'is-mo');
+    if (isBonus) {
+      void badgeEl.offsetWidth; // 애니메이션을 매번 처음부터 다시 시작
+      badgeEl.classList.add('is-bonus', name === '모' ? 'is-mo' : 'is-yut');
+    }
     badgeEl.style.opacity = '1';
     badgeEl.style.transform = 'translate(-50%, 0) scale(1)';
   }
@@ -4340,6 +5168,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     if (!badgeEl) return;
     badgeEl.style.opacity = '0';
     badgeEl.style.transform = 'translate(-50%, 6px) scale(0.72)';
+    badgeEl.classList.remove('is-bonus', 'is-yut', 'is-mo');
   }
 
   /* ------------------------------------------------------------------ run control */
@@ -4351,6 +5180,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 
   function resetSticksVisual() {
     for (const m of stickMeshes) m.visible = false;
+    resetFx();
     if (renderer && scene && camera) {
       try {
         renderer.setClearColor(0x000000, 0);
@@ -4386,6 +5216,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     }
     if (silentVisual) return;
     showBadge(r.opts.result);
+    const isBonus = !!(r.opts.result && r.opts.result.bonus);
+    const hold = isBonus ? HOLD_BONUS_MS : HOLD_MS;
+    const fade = isBonus ? FADE_BONUS_MS : FADE_MS;
     r.holdTimer = setTimeout(() => {
       r.holdTimer = 0;
       if (run !== r) return;
@@ -4397,12 +5230,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         // 마지막 장면 정리 후 루프 종료
         if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
         for (const m of stickMeshes) m.visible = false;
+        resetFx();
         run = null;
         if (typeof r.opts.onFinished === 'function') {
           try { r.opts.onFinished(); } catch (e) { /* ignore */ }
         }
-      }, FADE_MS);
-    }, Math.round(HOLD_MS / TIME_SCALE));
+      }, Math.round(fade / TIME_SCALE));
+    }, Math.round(hold / TIME_SCALE));
   }
 
   function placeRest(p) {
@@ -4458,20 +5292,26 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         // 첫 접지점은 최종 위치에서 살짝 미끄러진 지점 → 바운스 동안 제자리로
         const xL = xT + slideX;
         const zL = zT + slideZ;
-        const apex = rnd(2.9, 3.5);
+        const apex = rnd(3.0, 3.7);
         const p = {
           mesh, flat, endRot, spin, roll, yaw, yaw0,
           x0, y0, z0, a0,
           xL, zL, xT, zT,
           slideX, slideZ,
           apex,
-          hop1: rnd(0.38, 0.56),
-          hop2: rnd(0.09, 0.14),
+          hop1: rnd(0.42, 0.62),
+          hop2: rnd(0.10, 0.16),
         };
         plans.push(p);
         mesh.visible = true;
         applyPose(p, 0);
       }
+
+      // 비행 궤적 스파클 색: 윷=금빛, 모=오색, 그 외=결과 색 + 따뜻한 흰빛
+      const resOpt = (opts && opts.result) || {};
+      const trailColors = resOpt.bonus
+        ? (resOpt.name === '모' ? FX_COLORS.mo : ['#ffe066', '#ffd166', '#fff3b0', '#ffb703'])
+        : (resOpt.color ? [resOpt.color, '#ffffff', '#fff3d0'] : ['#ffe066', '#ffd27a', '#fff3d0']);
 
       run = {
         id,
@@ -4482,6 +5322,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
         stage: 0,
         holdTimer: 0,
         fadeTimer: 0,
+        lastT: 0,
+        trail: { acc: 0, colors: trailColors },
+        ember: null,
       };
       hideBadge();
       canvasEl.style.opacity = '1';
@@ -4504,28 +5347,40 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     try {
       const t = ((ts - r.start) / 1000) * TIME_SCALE;
       const clampedT = Math.max(0, t);
-      for (const p of r.plans) applyPose(p, clampedT);
+      const dt = Math.min(0.05, Math.max(0, clampedT - (r.lastT || 0)));
+      r.lastT = clampedT;
+      if (!r.settled) {
+        for (const p of r.plans) applyPose(p, clampedT);
+        if (clampedT < T_FLIGHT) emitTrail(r, dt);
+      }
 
       if (clampedT >= T_FLIGHT && r.stage < 1) {
         r.stage = 1;
+        fxFirstLanding(r);
         if (typeof r.opts.onFirstLand === 'function') {
           try { r.opts.onFirstLand(); } catch (e) { /* ignore */ }
         }
       }
       if (clampedT >= T_FLIGHT + T_BOUNCE1 && r.stage < 2) {
         r.stage = 2;
+        fxSecondLanding(r);
         if (typeof r.opts.onSecondLand === 'function') {
           try { r.opts.onSecondLand(); } catch (e) { /* ignore */ }
         }
       }
       if (clampedT >= T_SETTLE && r.stage < 3) {
+        // 주의: settleRun 이 r.stage < 3 일 때만 onSettle 을 호출하므로 여기서 stage 를 먼저 올리지 않는다
         for (const p of r.plans) placeRest(p);
-        renderer.render(scene, camera);
+        fxSettle(r);
+        if (typeof r.opts.onFinalTap === 'function') {
+          try { r.opts.onFinalTap(); } catch (e) { /* ignore */ }
+        }
         settleRun(r, false);
-        // fade가 끝날 때까지는 계속 렌더 (정지 화면 유지)
-      } else {
-        renderer.render(scene, camera);
       }
+      // 정지 뒤 명패가 떠 있는 동안에도 파티클·잔불·광원이 계속 살아 움직이도록
+      if (r.stage >= 3 && run === r) emitEmbers(r, dt);
+      updateFx(dt);
+      if (run === r && scene && camera) renderer.render(scene, camera);
       frameCount++;
       if (run === r) rafId = requestAnimationFrame(tick);
     } catch (err) {
@@ -4538,10 +5393,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     const m = p.mesh;
     if (t < T_FLIGHT) {
       const f = clamp(t / T_FLIGHT, 0, 1);
-      const a = p.endRot + p.spin * Math.pow(1 - f, 1.7);
-      const y = groundY(a) + (p.y0 - groundY(p.a0)) * (1 - f) + 4 * p.apex * f * (1 - f);
+      // 정점 부근 슬로모션: 회전·높이 모두 flightSpinProgress/flightHeightFactor 로 시간을 왜곡한다
+      const spinP = flightSpinProgress(f);
+      const a = p.endRot + p.spin * (1 - spinP);
+      const y = groundY(a) + (p.y0 - groundY(p.a0)) * (1 - f) + p.apex * flightHeightFactor(f);
       m.position.set(lerp(p.x0, p.xL, f), y, lerp(p.z0, p.zL, f));
-      m.rotation.set(a, p.yaw + p.yaw0 * (1 - f), p.roll * Math.pow(1 - f, 2.2));
+      m.rotation.set(a, p.yaw + p.yaw0 * (1 - spinP), p.roll * Math.pow(1 - spinP, 2.0));
       return;
     }
     const tb = t - T_FLIGHT;
@@ -4635,7 +5492,22 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
       stageRect: { x: sr.x, y: sr.y, w: sr.width, h: sr.height },
       pointerEvents: canvasEl ? getComputedStyle(canvasEl).pointerEvents : null,
       canvasOpacity: canvasEl ? canvasEl.style.opacity : null,
+      fx: {
+        particles: particles.reduce((n, p) => n + (p.alive ? 1 : 0), 0),
+        rings: ringPool.reduce((n, r) => n + (r.active ? 1 : 0), 0),
+        glows: glowPool.reduce((n, g) => n + (g.active ? 1 : 0), 0),
+        light: bonusLight ? bonusLight.intensity : 0,
+      },
+      badge: badgeEl ? { bonus: badgeEl.classList.contains('is-bonus'), cls: badgeEl.className, text: (badgeEl.innerText || '').replace(/\n/g, ' | ') } : null,
     };
+  }
+
+  // 결과 연출이 끝나고 게임 쪽 오버레이·중앙 버튼이 다시 움직여도 좋을 시점(실제 ms)
+  function getOverlayHoldMs(result) {
+    const bonus = !!(result && result.bonus);
+    const hold = bonus ? HOLD_BONUS_MS : HOLD_MS;
+    const fade = bonus ? FADE_BONUS_MS : FADE_MS;
+    return Math.round((hold + fade + 160) / TIME_SCALE);
   }
 
   window.Yut3D = {
@@ -4648,9 +5520,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
     getLandingFaces,
     getScreenBounds,
     getDebugState,
+    getOverlayHoldMs,
     isAvailable: () => ensureInit(),
     timeScale: TIME_SCALE,
-    timings: { T_FLIGHT, T_BOUNCE1, T_BOUNCE2, T_SETTLE, HOLD_MS, FADE_MS, TIME_SCALE },
+    timings: { T_FLIGHT, T_BOUNCE1, T_BOUNCE2, T_SETTLE, HOLD_MS, HOLD_BONUS_MS, FADE_MS, FADE_BONUS_MS, TIME_SCALE },
   };
   window.__yut3dModuleLoaded = true;
 
